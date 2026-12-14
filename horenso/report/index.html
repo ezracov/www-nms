@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAPORAN HARIAN KARYAWAN 社員日報 - PT. NOWI</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-box">
+        <img src="logo.png" alt="Logo NOWI" class="brand-logo" onerror="this.style.display='none'">
+        <div class="brand-title">
+          <h1>LAPORAN HARIAN KARYAWAN  社員日報</h1>
+          <p>PT. Nagata Opto Works Indonesia (NOWI)</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="wib-clock" id="wibClock">--:-- WIB</span>
+        <span class="user-pill" id="headerUserBadge">Memuat...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- State Akses Ditolak -->
+  <div id="accessDenied" class="center-screen" style="display: none;">
+    <div class="gate-card">
+      <h2 style="color: #B91C1C; margin-bottom: 8px;">Akses Tidak Valid</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 16px;" id="deniedReason">Token karyawan tidak ditemukan atau status karyawan tidak aktif.</p>
+      <a href="/" class="btn btn-primary" style="text-decoration: none;">Kembali ke Halaman Utama</a>
+    </div>
+  </div>
+
+  <!-- Konten Utama -->
+  <main id="mainContent" class="container" style="display: none;">
+
+    <!-- BAGIAN 1: EMPLOYEE MASTER -->
+    <section class="section-card">
+      <div class="section-header">
+        <div class="section-title"><span class="section-dot"></span> 1. Profil Karyawan (Employee Master)</div>
+      </div>
+      <div class="section-body">
+        <div class="emp-grid" id="employeeProfileGrid"></div>
+      </div>
+    </section>
+
+    <!-- BAGIAN 2: REPORT DIRI SENDIRI (EDITABLE, TANGGAPAN READ-ONLY) -->
+    <section class="section-card">
+      <div class="section-header">
+        <div class="section-title"><span class="section-dot"></span> 2. Laporan Harian Saya (Input & Edit)</div>
+        <button type="button" class="btn btn-primary" onclick="openCreateModal()">+ Buat Laporan Harian</button>
+      </div>
+      <div class="section-body">
+        <div class="filter-bar">
+          <div class="form-group">
+            <label for="ownFilterKategori">Filter Kategori</label>
+            <select id="ownFilterKategori" onchange="renderOwnReports()">
+              <option value="ALL">Semua Kategori</option>
+              <option value="houkoku">houkoku (報告)</option>
+              <option value="renraku">renraku (連絡)</option>
+              <option value="soudan">soudan (相談)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="ownFilterStatus">Filter Status Laporan</label>
+            <select id="ownFilterStatus" onchange="renderOwnReports()">
+              <option value="ALL">Semua Status</option>
+              <option value="完了 Selesai">完了 Selesai</option>
+              <option value="進行中 Proses">進行中 Proses</option>
+              <option value="要対応 Perlu aksi">要対応 Perlu aksi</option>
+              <option value="問題あり Ada masalah">問題あり Ada masalah</option>
+            </select>
+          </div>
+          <div>
+            <button type="button" class="btn btn-secondary" style="width: 100%;" onclick="resetOwnFilters()">Reset Filter</button>
+          </div>
+        </div>
+
+        <div class="filter-meta">
+          <span id="ownCountInfo">Memuat data...</span>
+        </div>
+
+        <div class="scroll-list-box">
+          <div class="table-wrapper desktop-table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Waktu (WIB)</th>
+                  <th>Bagian / Proses</th>
+                  <th>Kategori</th>
+                  <th>Isi Laporan & Tanggapan</th>
+                  <th>Status</th>
+                  <th>Catatan</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="ownTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="mobile-cards" id="ownMobileCards"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN 3: REPORT BAWAHAN (READ-ONLY LAPORAN + MULTI-TANGGAPAN) -->
+    <section class="section-card">
+      <div class="section-header">
+        <div class="section-title"><span class="section-dot orange"></span> 3. Laporan Bawahan (Read-Only & Tanggapan)</div>
+      </div>
+      <div class="section-body">
+        <div class="filter-bar">
+          <div class="form-group">
+            <label for="subFilterName">Filter Nama Bawahan</label>
+            <select id="subFilterName" onchange="renderSubordinateReports()">
+              <option value="ALL">Semua Bawahan</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="subFilterKategori">Filter Kategori</label>
+            <select id="subFilterKategori" onchange="renderSubordinateReports()">
+              <option value="ALL">Semua Kategori</option>
+              <option value="houkoku">houkoku (報告)</option>
+              <option value="renraku">renraku (連絡)</option>
+              <option value="soudan">soudan (相談)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="subFilterStatus">Filter Status Laporan</label>
+            <select id="subFilterStatus" onchange="renderSubordinateReports()">
+              <option value="ALL">Semua Status</option>
+              <option value="完了 Selesai">完了 Selesai</option>
+              <option value="進行中 Proses">進行中 Proses</option>
+              <option value="要対応 Perlu aksi">要対応 Perlu aksi</option>
+              <option value="問題あり Ada masalah">問題あり Ada masalah</option>
+            </select>
+          </div>
+          <div>
+            <button type="button" class="btn btn-secondary" style="width: 100%;" onclick="resetSubFilters()">Reset Filter</button>
+          </div>
+        </div>
+
+        <div class="filter-meta">
+          <span id="subCountInfo">Memuat data...</span>
+        </div>
+
+        <div class="scroll-list-box">
+          <div class="table-wrapper desktop-table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Waktu (WIB)</th>
+                  <th>Nama Karyawan</th>
+                  <th>Bagian / Proses</th>
+                  <th>Kategori</th>
+                  <th>Isi Laporan & Tanggapan</th>
+                  <th>Status</th>
+                  <th>Catatan</th>
+                  <th>Tanggapan</th>
+                </tr>
+              </thead>
+              <tbody id="subTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="mobile-cards" id="subMobileCards"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL INPUT LAPORAN BARU -->
+  <div class="modal-backdrop" id="createModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong style="font-size: 15px;">Buat Laporan Harian Baru</strong>
+        <button type="button" class="btn btn-secondary" style="padding: 4px 10px; min-height: auto;" onclick="closeCreateModal()">✕</button>
+      </div>
+      <form id="newReportForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="inputBagian">Bagian / Proses *</label>
+            <input type="text" id="inputBagian" required placeholder="Contoh: Coating / QC / Accounting">
+          </div>
+          <div class="form-group">
+            <label for="inputKategori">Kategori HORENSO *</label>
+            <select id="inputKategori" required>
+              <option value="houkoku">houkoku (報告 - Laporan)</option>
+              <option value="renraku">renraku (連絡 - Informasi)</option>
+              <option value="soudan">soudan (相談 - Konsultasi)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="inputStatus">Status Laporan *</label>
+            <select id="inputStatus" required>
+              <option value="進行中 Proses">進行中 Proses</option>
+              <option value="完了 Selesai">完了 Selesai</option>
+              <option value="要対応 Perlu aksi">要対応 Perlu aksi</option>
+              <option value="問題あり Ada masalah">問題あり Ada masalah</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="inputIsi">Isi Laporan *</label>
+            <textarea id="inputIsi" required placeholder="Tuliskan detail pekerjaan, informasi, atau kendala yang perlu dikonsultasikan..."></textarea>
+          </div>
+          <div class="form-group">
+            <label for="inputCatatan">Catatan Tambahan (Opsional)</label>
+            <input type="text" id="inputCatatan" placeholder="Keterangan tambahan jika ada">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeCreateModal()">Batal</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitReport">+ Simpan Laporan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT LAPORAN SENDIRI -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong style="font-size: 15px;">Edit Laporan HORENSO</strong>
+        <button type="button" class="btn btn-secondary" style="padding: 4px 10px; min-height: auto;" onclick="closeEditModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editIdTransaksi">
+        <div class="form-group">
+          <label for="editBagian">Bagian / Proses *</label>
+          <input type="text" id="editBagian" required>
+        </div>
+        <div class="form-group">
+          <label for="editKategori">Kategori HORENSO *</label>
+          <select id="editKategori" required>
+            <option value="houkoku">houkoku (報告 - Laporan)</option>
+            <option value="renraku">renraku (連絡 - Informasi)</option>
+            <option value="soudan">soudan (相談 - Konsultasi)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editStatus">Status Laporan *</label>
+          <select id="editStatus" required>
+            <option value="完了 Selesai">完了 Selesai</option>
+            <option value="進行中 Proses">進行中 Proses</option>
+            <option value="要対応 Perlu aksi">要対応 Perlu aksi</option>
+            <option value="問題あり Ada masalah">問題あり Ada masalah</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editIsi">Isi Laporan *</label>
+          <textarea id="editIsi" required></textarea>
+        </div>
+        <div class="form-group">
+          <label for="editCatatan">Catatan</label>
+          <input type="text" id="editCatatan">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Batal</button>
+        <button type="button" class="btn btn-primary" id="btnSaveEdit" onclick="saveReportEdit()">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL MULTI-TANGGAPAN ATASAN -->
+  <div class="modal-backdrop" id="responseModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong style="font-size: 15px;">Riwayat & Tambah Tanggapan Atasan</strong>
+        <button type="button" class="btn btn-secondary" style="padding: 4px 10px; min-height: auto;" onclick="closeResponseModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="respIdTransaksi">
+        <input type="hidden" id="respEditingId">
+
+        <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 12px; font-size: 12.5px;">
+          <div style="font-weight: 700; margin-bottom: 4px;" id="respReportMeta">-</div>
+          <div style="white-space: pre-wrap; color: var(--text-secondary);" id="respReportContent">-</div>
+        </div>
+
+        <div class="form-group">
+          <label>Tanggapan yang Sudah Ada</label>
+          <div id="respHistoryList" style="display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; padding: 8px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 6px;"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="respStatusSelect">Update Status Laporan</label>
+          <select id="respStatusSelect">
+            <option value="完了 Selesai">完了 Selesai</option>
+            <option value="進行中 Proses">進行中 Proses</option>
+            <option value="要対応 Perlu aksi">要対応 Perlu aksi</option>
+            <option value="問題あり Ada masalah">問題あり Ada masalah</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <label for="respTextInput" id="respFormLabel">Tambah Tanggapan Baru *</label>
+            <button type="button" id="btnCancelEditResp" style="display: none; border: none; background: none; color: #0369A1; font-size: 11px; font-weight: 700; cursor: pointer;" onclick="cancelEditOwnResponse()">Batal Edit Tanggapan</button>
+          </div>
+          <textarea id="respTextInput" required placeholder="Tuliskan arahan, jawaban konsultasi, atau tindak lanjut..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeResponseModal()">Tutup</button>
+        <button type="button" class="btn btn-primary" id="btnSaveResponse" onclick="saveSuperiorResponse(false)">Simpan Tanggapan</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => initReportPage());
+  </script>
+</body>
+</html>
