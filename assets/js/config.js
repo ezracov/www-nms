@@ -1,10 +1,10 @@
 const NMS_CONFIG = {
   APP_NAME: "NOWI Manufacturing System",
   // Isi URL & Anon Key Supabase Anda saat siap dihubungkan ke tabel user_tokens
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: "",
+  SUPABASE_URL: "https://ndfeuudfiuqhasxjszfs.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_Yl8OT1nfLTYqnErcBQrH_A_Tb97jmj_",
   // Set false jika sudah terhubung ke Supabase secara live
-  USE_MOCK_AUTH: true,
+  USE_MOCK_AUTH: false,
 };
 
 /**

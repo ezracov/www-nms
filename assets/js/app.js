@@ -57,7 +57,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // Filter modul sesuai hak akses user
-  const accessibleModules = NMS_MODULES.filter((mod) =>
+// Ganti bagian lama yang memakai NMS_MODULES.filter(...) menjadi:
+  const allModules = await NMSAuth.fetchModules();
+  const accessibleModules = allModules.filter((mod) =>
     NMSAuth.canAccessModule(currentUser, mod.id)
   );
 
