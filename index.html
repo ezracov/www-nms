@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOWI Manufacturing System — Portal</title>
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body>
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">N</div>
+        <div>
+          <h1 class="brand-title">NOWI Manufacturing System</h1>
+          <p class="brand-sub">PT Nagata Opto Works Indonesia</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="wibClock" class="clock-badge">--:--:-- WIB</div>
+        <div id="userBadge" class="user-badge hidden">
+          <span id="userName">Memuat...</span>
+          <span id="userRole" class="role-pill">USER</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="container">
+    <!-- Status / Alert Banner -->
+    <section id="alertBox" class="alert-box hidden"></section>
+
+    <!-- Header & Filter -->
+    <section class="toolbar">
+      <div>
+        <h2 class="section-title">Daftar Aplikasi & Modul</h2>
+        <p class="section-desc">Pilih modul kerja sesuai hak akses token Anda.</p>
+      </div>
+      <div class="toolbar-actions">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Cari modul (horenso, purchase, qc...)"
+        />
+        <a id="superuserBtn" href="./superuser/" class="btn-superuser hidden">
+          Panel Superuser
+        </a>
+      </div>
+    </section>
+
+    <!-- Category Tabs -->
+    <nav id="categoryTabs" class="category-tabs"></nav>
+
+    <!-- Module Grid -->
+    <section id="moduleGrid" class="module-grid"></section>
+  </main>
+
+  <footer class="footer">
+    <p>&copy; 2026 PT Nagata Opto Works Indonesia &bull; NOWI Manufacturing System</p>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="./assets/js/config.js"></script>
+  <script src="./assets/js/auth.js"></script>
+  <script src="./assets/js/app.js"></script>
+</body>
+</html>
