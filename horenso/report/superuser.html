@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SUPERUSER - LAPORAN HARIAN KARYAWAN PT. NOWI</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-box">
+        <img src="logo.png" alt="Logo NOWI" class="brand-logo" onerror="this.style.display='none'">
+        <div class="brand-title">
+          <h1>LAPORAN HARIAN KARYAWAN  社員日報</h1>
+          <p>PT. Nagata Opto Works Indonesia (NOWI)</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="wib-clock" id="wibClock">--:-- WIB</span>
+        <span class="superuser-pill">SUPERUSER ADMIN</span>
+        <button class="btn btn-secondary" id="btnLogoutSuper" style="display: none; padding: 4px 10px; min-height: 30px;" onclick="logoutSuperuser()">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Gate Login Password Superuser -->
+  <div id="superLoginGate" class="center-screen">
+    <div class="gate-card">
+      <h2 style="font-size: 16px; margin-bottom: 6px;">Autentikasi Superuser</h2>
+      <p style="font-size: 12.5px; color: var(--text-secondary); margin-bottom: 18px;">Masukkan password Superadmin untuk mengelola karyawan dan seluruh laporan HORENSO.</p>
+      <form id="superLoginForm">
+        <div class="form-group" style="text-align: left; margin-bottom: 14px;">
+          <label for="superPasswordInput">Password Superadmin</label>
+          <input type="password" id="superPasswordInput" required placeholder="Masukkan password...">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;" id="btnLoginSuper">Masuk Superuser</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dashboard Superuser -->
+  <main id="superDashboard" class="container" style="display: none;">
+
+    <!-- BAGIAN 1: MANAJEMEN EMPLOYEE MASTER & HIERARKI -->
+    <section class="section-card">
+      <div class="section-header">
+        <div class="section-title"><span class="section-dot"></span> 1. Manajemen Employee Master & Hierarki</div>
+      </div>
+      <div class="section-body">
+        <form id="addEmployeeForm" style="margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--border-color);">
+          <strong style="display: block; margin-bottom: 10px; font-size: 13.5px;">Tambah Karyawan Baru</strong>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="newEmpId">EMP ID *</label>
+              <input type="text" id="newEmpId" required placeholder="Contoh: NOWI-045">
+            </div>
+            <div class="form-group">
+              <label for="newEmpName">Nama Karyawan *</label>
+              <input type="text" id="newEmpName" required placeholder="Nama lengkap">
+            </div>
+            <div class="form-group">
+              <label for="newEmpPosition">Jabatan (Position) *</label>
+              <input type="text" id="newEmpPosition" required placeholder="Contoh: Staff / Leader / Manager">
+            </div>
+            <div class="form-group">
+              <label for="newEmpSection">Section / Departemen *</label>
+              <input type="text" id="newEmpSection" required placeholder="Contoh: Production / QC / Accounting">
+            </div>
+            <div class="form-group">
+              <label for="newEmpToken">Token Akses Unik *</label>
+              <div style="display: flex; gap: 6px;">
+                <input type="text" id="newEmpToken" required placeholder="Contoh: UAA9265">
+                <button type="button" class="btn btn-secondary" onclick="generateRandomToken()">Acak</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="newEmpStatus">Status Karyawan *</label>
+              <select id="newEmpStatus" required>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+            <button type="submit" class="btn btn-primary">+ Simpan Employee Master</button>
+          </div>
+        </form>
+
+        <form id="addHierarchyForm" style="margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--border-color);">
+          <strong style="display: block; margin-bottom: 10px; font-size: 13.5px;">Atur Relasi Hierarki (Atasan → Bawahan)</strong>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="hierSuperior">Pilih Atasan (Superior Token) *</label>
+              <select id="hierSuperior" required></select>
+            </div>
+            <div class="form-group">
+              <label for="hierInferior">Pilih Bawahan (Inferior Token) *</label>
+              <select id="hierInferior" required></select>
+            </div>
+            <div style="display: flex; align-items: end;">
+              <button type="submit" class="btn btn-primary" style="width: 100%;">+ Hubungkan Hierarki</button>
+            </div>
+          </div>
+          <div id="hierarchyListChips" style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px;"></div>
+        </form>
+
+        <strong style="display: block; margin-bottom: 10px; font-size: 13.5px;">Daftar Karyawan Terdaftar</strong>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>EMP ID</th>
+                <th>Nama</th>
+                <th>Jabatan</th>
+                <th>Section</th>
+                <th>Token & Link Akses</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="superEmpTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN 2: SELURUH LAPORAN HORENSO (FULL EDIT & TANGGAPAN) -->
+    <section class="section-card">
+      <div class="section-header">
+        <div class="section-title"><span class="section-dot orange"></span> 2. Seluruh Laporan Karyawan (Full Control)</div>
+      </div>
+      <div class="section-body">
+        <div class="filter-bar">
+          <div class="form-group">
+            <label for="superFilterName">Filter Nama Karyawan</label>
+            <select id="superFilterName" onchange="renderSuperReports()">
+              <option value="ALL">Semua Karyawan</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="superFilterKategori">Filter Kategori</label>
+            <select id="superFilterKategori" onchange="renderSuperReports()">
+              <option value="ALL">Semua Kategori</option>
+              <option value="houkoku">houkoku (報告)</option>
+              <option value="renraku">renraku (連絡)</option>
+              <option value="soudan">soudan (相談)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="superFilterStatus">Filter Status Laporan</label>
+            <select id="superFilterStatus" onchange="renderSuperReports()">
+              <option value="ALL">Semua Status</option>
+              <option value="完了 Selesai">完了 Selesai</option>
+              <option value="進行中 Proses">進行中 Proses</option>
+              <option value="要対応 Perlu aksi">要対応 Perlu aksi</option>
+              <option value="問題あり Ada masalah">問題あり Ada masalah</option>
+            </select>
+          </div>
+          <div>
+            <button type="button" class="btn btn-secondary" style="width: 100%;" onclick="resetSuperFilters()">Reset Filter</button>
+          </div>
+        </div>
+
+        <div class="filter-meta">
+          <span id="superCountInfo">Memuat seluruh laporan...</span>
+        </div>
+
+        <div class="scroll-list-box">
+          <div class="table-wrapper desktop-table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Waktu (WIB)</th>
+                  <th>Karyawan</th>
+                  <th>Bagian / Proses</th>
+                  <th>Kategori</th>
+                  <th>Isi Laporan & Tanggapan Atasan</th>
+                  <th>Status</th>
+                  <th>Catatan</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="superReportTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="mobile-cards" id="superReportMobileCards"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL EDIT LAPORAN SUPERUSER -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong style="font-size: 15px;">Edit Laporan Karyawan (Superuser)</strong>
+        <button type="button" class="btn btn-secondary" style="padding: 4px 10px; min-height: auto;" onclick="closeEditModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editIdTransaksi">
+        <div class="form-group">
+          <label for="editBagian">Bagian / Proses *</label>
+          <input type="text" id="editBagian" required>
+        </div>
+        <div class="form-group">
+          <label for="editKategori">Kategori HORENSO *</label>
+          <select id="editKategori" required>
+            <option value="houkoku">houkoku (報告 - Laporan)</option>
+            <option value="renraku">renraku (連絡 - Informasi)</option>
+            <option value="soudan">soudan (相談 - Konsultasi)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editStatus">Status Laporan *</label>
+          <select id="editStatus" required>
+            <option value="完了 Selesai">完了 Selesai</option>
+            <option value="進行中 Proses">進行中 Proses</option>
+            <option value="要対応 Perlu aksi">要対応 Perlu aksi</option>
+            <option value="問題あり Ada masalah">問題あり Ada masalah</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editIsi">Isi Laporan *</label>
+          <textarea id="editIsi" required></textarea>
+        </div>
+        <div class="form-group">
+          <label for="editCatatan">Catatan</label>
+          <input type="text" id="editCatatan">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Batal</button>
+        <button type="button" class="btn btn-primary" id="btnSaveEdit" onclick="saveReportEdit(true)">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TANGGAPAN ATASAN (SUPERUSER) -->
+  <div class="modal-backdrop" id="responseModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong style="font-size: 15px;">Tanggapan Atasan (Superuser)</strong>
+        <button type="button" class="btn btn-secondary" style="padding: 4px 10px; min-height: auto;" onclick="closeResponseModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="respIdTransaksi">
+        <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 12px; font-size: 12.5px;">
+          <div style="font-weight: 700; margin-bottom: 4px;" id="respReportMeta">-</div>
+          <div style="white-space: pre-wrap; color: var(--text-secondary);" id="respReportContent">-</div>
+        </div>
+        <div class="form-group">
+          <label for="respStatusSelect">Update Status Laporan</label>
+          <select id="respStatusSelect">
+            <option value="完了 Selesai">完了 Selesai</option>
+            <option value="進行中 Proses">進行中 Proses</option>
+            <option value="要対応 Perlu aksi">要対応 Perlu aksi</option>
+            <option value="問題あり Ada masalah">問題あり Ada masalah</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="respTextInput">Isi Tanggapan Atasan *</label>
+          <textarea id="respTextInput" required placeholder="Tuliskan arahan atau tanggapan..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeResponseModal()">Batal</button>
+        <button type="button" class="btn btn-primary" id="btnSaveResponse" onclick="saveSuperiorResponse(true)">Simpan Tanggapan</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => initSuperuserPage());
+  </script>
+</body>
+</html>
