@@ -4,155 +4,275 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pengajuan Purchase Request</title>
-
   <script src="https://cdn.tailwindcss.com"></script>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-gray-100 p-4 max-w-md mx-auto min-h-screen pb-12">
-  <h2 class="text-xl font-bold mb-4 text-slate-800 text-center">Form Pengajuan PR</h2>
-  
-  <!-- Form Input -->
-  <form id="prForm" class="bg-white p-4 rounded-xl shadow-sm space-y-3 mb-6">
-    <div>
-      <label class="block text-xs font-semibold text-gray-600 mb-1">PIC Pemesan *</label>
-      <input type="text" id="pic_pemesan" required class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Nama Anda">
-    </div>
-    <div>
-      <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Barang *</label>
-      <input type="text" id="nama_barang" required class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Contoh: Kertas A4">
-    </div>
-    <div>
-      <label class="block text-xs font-semibold text-gray-600 mb-1">Spesifikasi *</label>
-      <textarea id="spesifikasi" required rows="2" class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Warna, merk, ukuran, dll."></textarea>
-    </div>
-    <div class="grid grid-cols-2 gap-2">
-      <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Qty *</label>
-        <input type="number" id="qty" min="1" required class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="10">
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Satuan *</label>
-        <input type="text" id="satuan" required class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Rim / Pcs">
-      </div>
-    </div>
-    <div>
-      <label class="block text-xs font-semibold text-gray-600 mb-1">Link Toko Online (Opsional)</label>
-      <input type="url" id="link_produk" class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="https://...">
-    </div>
-    <button type="submit" class="w-full bg-blue-600 text-white font-semibold py-3 rounded-lg shadow-md hover:bg-blue-700 active:scale-95 transition">Kirim Pengajuan</button>
-  </form>
+  <h2 class="text-xl font-bold mb-2 text-slate-800 text-center">Form Pengajuan PR</h2>
+  <p id="userBadge" class="text-xs text-center text-slate-500 mb-4">Memverifikasi akses token...</p>
 
-  <!-- List Riwayat -->
-  <h3 class="text-md font-bold mb-3 text-slate-800">Riwayat Pengajuan</h3>
-  <div id="requestList" class="space-y-3"></div>
+  <!-- Layar Tolak Akses -->
+  <div id="accessDenied" class="hidden bg-white p-5 rounded-xl shadow-sm border border-red-200 text-center space-y-2">
+    <p class="text-sm font-bold text-red-600">Akses Ditolak</p>
+    <p id="accessDeniedReason" class="text-xs text-slate-600">Token tidak valid atau tidak ditemukan.</p>
+  </div>
+
+  <!-- Konten Utama (Muncul jika token valid) -->
+  <div id="appContent" class="hidden">
+    <form id="prForm" class="bg-white p-4 rounded-xl shadow-sm space-y-3 mb-6">
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">PIC Pemesan *</label>
+        <input type="text" id="pic_pemesan" required readonly class="w-full border rounded-lg p-2.5 text-sm bg-slate-100 text-slate-700 outline-none">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Barang *</label>
+        <input type="text" id="nama_barang" required class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Contoh: Kertas A4">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">Spesifikasi *</label>
+        <textarea id="spesifikasi" required rows="2" class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Warna, merk, ukuran, dll."></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Qty *</label>
+          <input type="number" id="qty" min="1" step="any" required class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="10">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Satuan *</label>
+          <input type="text" id="satuan" required class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Rim / Pcs">
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">Link Toko Online (Opsional)</label>
+        <input type="url" id="link_produk" class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="https://...">
+      </div>
+      <button id="submitBtn" type="submit" class="w-full bg-blue-600 text-white font-semibold py-3 rounded-lg shadow-md hover:bg-blue-700 active:scale-95 transition">
+        Kirim Pengajuan
+      </button>
+    </form>
+
+    <h3 class="text-md font-bold mb-3 text-slate-800">Riwayat Pengajuan Saya</h3>
+    <div id="requestList" class="space-y-3"></div>
+  </div>
 
 <script>
   const SUPABASE_URL = 'https://ndfeuudfiuqhasxjszfs.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_Yl8OT1nfLTYqnErcBQrH_A_Tb97jmj_';
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  // Submit Data
+  let currentUser = null;
+  let currentToken = null;
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeUrl(url) {
+    if (!url) return null;
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.href;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  function denyAccess(message) {
+    document.getElementById('userBadge').textContent = 'Akses tidak terverifikasi';
+    document.getElementById('appContent').classList.add('hidden');
+    document.getElementById('accessDeniedReason').textContent = message;
+    document.getElementById('accessDenied').classList.remove('hidden');
+  }
+
+  async function initByToken() {
+    const params = new URLSearchParams(window.location.search);
+    const token = (params.get('token') || '').trim();
+
+    if (!token) {
+      denyAccess('Parameter ?token= tidak ditemukan pada URL.');
+      return;
+    }
+
+    const { data, error } = await supabaseClient
+      .from('nms_tokens')
+      .select('token, user_name')
+      .eq('token', token)
+      .maybeSingle();
+
+    if (error) {
+      denyAccess('Gagal memverifikasi token: ' + error.message);
+      return;
+    }
+
+    if (!data || !data.user_name) {
+      denyAccess('Token "' + token + '" tidak terdaftar.');
+      return;
+    }
+
+    currentToken = data.token;
+    currentUser = data.user_name;
+
+    document.getElementById('userBadge').innerHTML =
+      `Login sebagai: <strong class="text-slate-800">${escapeHtml(currentUser)}</strong> · Token: <span class="font-mono">${escapeHtml(currentToken)}</span>`;
+    document.getElementById('pic_pemesan').value = currentUser;
+    document.getElementById('accessDenied').classList.add('hidden');
+    document.getElementById('appContent').classList.remove('hidden');
+
+    await loadRequests();
+  }
+
+  // Submit Data (selalu atas nama pemilik token)
   document.getElementById('prForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!currentUser) return;
+
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Mengirim...';
+
+    const rawLink = document.getElementById('link_produk').value.trim();
+    const safeLink = sanitizeUrl(rawLink);
+    if (rawLink && !safeLink) {
+      alert('Link produk harus diawali http:// atau https://');
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Kirim Pengajuan';
+      return;
+    }
+
     const payload = {
-      pic_pemesan: document.getElementById('pic_pemesan').value,
-      nama_barang: document.getElementById('nama_barang').value,
-      spesifikasi: document.getElementById('spesifikasi').value,
+      pic_pemesan: currentUser,
+      nama_barang: document.getElementById('nama_barang').value.trim(),
+      spesifikasi: document.getElementById('spesifikasi').value.trim(),
       qty: parseFloat(document.getElementById('qty').value),
-      satuan: document.getElementById('satuan').value,
-      link_produk: document.getElementById('link_produk').value || null
+      satuan: document.getElementById('satuan').value.trim(),
+      link_produk: safeLink,
+      status: 'Pending'
     };
 
     const { error } = await supabaseClient.from('purchase_requestsnonmrp').insert([payload]);
-    if (error) alert('Gagal mengirim pengajuan: ' + error.message);
-    else {
+
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Kirim Pengajuan';
+
+    if (error) {
+      alert('Gagal mengirim pengajuan: ' + error.message);
+    } else {
       document.getElementById('prForm').reset();
-      loadRequests();
+      document.getElementById('pic_pemesan').value = currentUser;
+      await loadRequests();
     }
   });
 
-  // Load Data
+  // Load Data khusus milik currentUser
   async function loadRequests() {
+    if (!currentUser) return;
+
+    const container = document.getElementById('requestList');
+    container.innerHTML = '<p class="text-xs text-slate-400">Memuat data...</p>';
+
     const { data, error } = await supabaseClient
       .from('purchase_requestsnonmrp')
       .select('*')
+      .eq('pic_pemesan', currentUser)
       .order('created_at', { ascending: false });
 
-    if (error) return;
-    const container = document.getElementById('requestList');
+    if (error) {
+      container.innerHTML = `<p class="text-xs text-red-600">Gagal memuat data: ${escapeHtml(error.message)}</p>`;
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      container.innerHTML = '<div class="bg-white p-4 rounded-xl text-xs text-slate-500 text-center">Belum ada pengajuan atas nama Anda.</div>';
+      return;
+    }
+
     container.innerHTML = '';
 
     data.forEach(item => {
       const date = new Date(item.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
       const isPending = item.status === 'Pending';
       const isApproved = item.status === 'Approved';
-      
-      // Mengatur warna badge status
+
       let statusColor = 'bg-yellow-100 text-yellow-700';
       if (item.status === 'Approved') statusColor = 'bg-green-100 text-green-700';
       else if (item.status === 'Rejected') statusColor = 'bg-red-100 text-red-700';
       else if (item.status === 'Diterima') statusColor = 'bg-blue-100 text-blue-700';
 
-      // Format timestamp penerimaan barang
-      const diterimaDate = item.diterima_at 
-        ? new Date(item.diterima_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) 
+      const diterimaDate = item.diterima_at
+        ? new Date(item.diterima_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })
         : null;
+
+      const safeHref = sanitizeUrl(item.link_produk);
 
       container.innerHTML += `
         <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-2">
-          <div class="flex justify-between items-start">
+          <div class="flex justify-between items-start gap-2">
             <div>
-              <span class="text-xs text-gray-400">${date} WIB</span>
-              <h4 class="font-bold text-slate-800">${item.nama_barang} (${item.qty} ${item.satuan})</h4>
+              <span class="text-xs text-gray-400">${escapeHtml(date)} WIB</span>
+              <h4 class="font-bold text-slate-800">${escapeHtml(item.nama_barang)} (${escapeHtml(item.qty)} ${escapeHtml(item.satuan)})</h4>
             </div>
-            <span class="text-xs px-2.5 py-1 rounded-full font-semibold ${statusColor}">${item.status}</span>
+            <span class="text-xs px-2.5 py-1 rounded-full font-semibold shrink-0 ${statusColor}">${escapeHtml(item.status)}</span>
           </div>
-          <p class="text-xs text-gray-600"><strong>Spek:</strong> ${item.spesifikasi}</p>
-          <p class="text-xs text-gray-500"><strong>Pemesan:</strong> ${item.pic_pemesan}</p>
-          ${item.link_produk ? `<a href="${item.link_produk}" target="_blank" class="text-xs text-blue-500 underline block">Lihat Produk Online</a>` : ''}
-          ${item.catatan_approval ? `<p class="text-xs text-slate-500 bg-slate-50 p-2 rounded"><strong>Catatan Purchasing:</strong> ${item.catatan_approval}</p>` : ''}
-          ${diterimaDate ? `<p class="text-xs text-blue-600 bg-blue-50 p-2 rounded"><strong>Barang Diterima:</strong> ${diterimaDate} WIB</p>` : ''}
-          
+          <p class="text-xs text-gray-600"><strong>Spek:</strong> ${escapeHtml(item.spesifikasi)}</p>
+          <p class="text-xs text-gray-500"><strong>Pemesan:</strong> ${escapeHtml(item.pic_pemesan)}</p>
+          ${safeHref ? `<a href="${escapeHtml(safeHref)}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-500 underline block">Lihat Produk Online</a>` : ''}
+          ${item.catatan_approval ? `<p class="text-xs text-slate-500 bg-slate-50 p-2 rounded"><strong>Catatan Purchasing:</strong> ${escapeHtml(item.catatan_approval)}</p>` : ''}
+          ${diterimaDate ? `<p class="text-xs text-blue-600 bg-blue-50 p-2 rounded"><strong>Barang Diterima:</strong> ${escapeHtml(diterimaDate)} WIB</p>` : ''}
+
           ${isPending ? `
-            <button onclick="deleteRequest('${item.id}')" class="w-full mt-2 text-xs text-red-600 bg-red-50 border border-red-200 py-2 rounded-lg font-semibold hover:bg-red-100">Batal / Hapus Pesanan</button>
+            <button onclick="deleteRequest('${escapeHtml(item.id)}')" class="w-full mt-2 text-xs text-red-600 bg-red-50 border border-red-200 py-2 rounded-lg font-semibold hover:bg-red-100">Batal / Hapus Pesanan</button>
           ` : ''}
-          
+
           ${isApproved ? `
-            <button onclick="markAsReceived('${item.id}')" class="w-full mt-2 text-xs text-white bg-blue-600 border border-blue-600 py-2 rounded-lg font-semibold hover:bg-blue-700">Tandai Diterima</button>
+            <button onclick="markAsReceived('${escapeHtml(item.id)}')" class="w-full mt-2 text-xs text-white bg-blue-600 border border-blue-600 py-2 rounded-lg font-semibold hover:bg-blue-700">Tandai Diterima</button>
           ` : ''}
         </div>
       `;
     });
   }
 
-  // Tandai Diterima
   async function markAsReceived(id) {
+    if (!currentUser) return;
     if (confirm('Konfirmasi bahwa barang ini telah Anda terima?')) {
       const currentTimestamp = new Date().toISOString();
       const { error } = await supabaseClient
         .from('purchase_requestsnonmrp')
-        .update({ 
-          status: 'Diterima', 
-          diterima_at: currentTimestamp 
+        .update({
+          status: 'Diterima',
+          diterima_at: currentTimestamp
         })
-        .eq('id', id);
+        .eq('id', id)
+        .eq('pic_pemesan', currentUser);
 
       if (error) alert('Gagal memproses penerimaan: ' + error.message);
-      else loadRequests();
+      else await loadRequests();
     }
   }
 
-  // Delete Data
   async function deleteRequest(id) {
+    if (!currentUser) return;
     if (confirm('Yakin ingin menghapus pengajuan ini?')) {
-      const { error } = await supabaseClient.from('purchase_requestsnonmrp').delete().eq('id', id);
+      const { error } = await supabaseClient
+        .from('purchase_requestsnonmrp')
+        .delete()
+        .eq('id', id)
+        .eq('pic_pemesan', currentUser)
+        .eq('status', 'Pending');
+
       if (error) alert('Gagal menghapus: ' + error.message);
-      else loadRequests();
+      else await loadRequests();
     }
   }
 
-  loadRequests();
+  initByToken();
 </script>
 </body>
 </html>
