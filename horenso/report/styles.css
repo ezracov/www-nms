@@ -163,7 +163,34 @@ body {
   padding: 18px;
 }
 
-/* Scrollable Report Box (~5 items visible before scroll) */
+/* Highlight Kuning untuk Seksi Renraku di Paling Atas */
+#renrakuSectionCard {
+  border-color: #FCD34D;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.14);
+}
+
+#renrakuSectionCard .section-header {
+  background-color: #FEF3C7;
+  border-bottom-color: #FCD34D;
+}
+
+#renrakuSectionCard .scroll-list-box {
+  border-color: #FDE68A;
+  background-color: #FFFDF5;
+}
+
+.renraku-item-card {
+  background-color: #FEF9C3;
+  border: 1px solid #FACC15;
+  border-left: 4px solid #EAB308;
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Scrollable Report Box (~5 laporan terlihat sebelum scroll) */
 .scroll-list-box {
   max-height: 420px;
   overflow-y: auto;
@@ -304,6 +331,21 @@ textarea {
   border-color: var(--accent-orange);
 }
 
+.btn-respond {
+  background-color: #F0F9FF;
+  color: #0369A1;
+  border-color: #BAE6FD;
+  padding: 5px 10px;
+  font-size: 12px;
+  min-height: 30px;
+}
+
+.btn-respond:hover {
+  background-color: var(--accent-blue);
+  color: #FFFFFF;
+  border-color: var(--accent-blue);
+}
+
 .btn-secondary {
   background-color: var(--bg-main);
   color: var(--text-secondary);
@@ -313,20 +355,6 @@ textarea {
 .btn-secondary:hover {
   background-color: var(--bg-subtle);
   color: var(--text-primary);
-}
-
-.btn-danger {
-  background-color: #FEF2F2;
-  color: #B91C1C;
-  border-color: #FECACA;
-  padding: 5px 10px;
-  font-size: 12px;
-  min-height: 30px;
-}
-
-.btn-danger:hover {
-  background-color: #DC2626;
-  color: #FFFFFF;
 }
 
 /* Filter Toolbar */
@@ -361,15 +389,14 @@ textarea {
   white-space: nowrap;
 }
 
-/* Kategori Colors */
 .kat-houkoku {
   background-color: #E0F2FE;
   color: #0369A1;
 }
 
 .kat-renraku {
-  background-color: #F1F5F9;
-  color: #334155;
+  background-color: #FEF9C3;
+  color: #854D0E;
 }
 
 .kat-soudan {
@@ -377,7 +404,6 @@ textarea {
   color: #6B21A8;
 }
 
-/* Status Colors */
 .stat-selesai {
   background-color: #DCFCE7;
   color: #15803D;
@@ -396,6 +422,27 @@ textarea {
 .stat-masalah {
   background-color: #FEE2E2;
   color: #B91C1C;
+}
+
+/* Tanggapan Atasan Box */
+.response-box {
+  margin-top: 6px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background-color: #F0F9FF;
+  border-left: 3px solid var(--accent-blue);
+  font-size: 12px;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.response-author {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0369A1;
+  margin-bottom: 2px;
 }
 
 /* Desktop Table & Mobile Cards */
@@ -447,9 +494,15 @@ table.data-table tr:hover td {
 }
 
 .isi-cell {
-  max-width: 340px;
+  max-width: 300px;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.action-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
 /* Mobile Card View (Hidden on Desktop) */
@@ -505,6 +558,8 @@ table.data-table tr:hover td {
   border-top: 1px solid var(--border-color);
   padding-top: 7px;
   margin-top: 2px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 /* Modal */

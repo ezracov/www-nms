@@ -36,6 +36,17 @@
   <!-- Konten Utama -->
   <main id="mainContent" class="container" style="display: none;">
 
+    <!-- SEKSI PALING ATAS: RENRAKU AKTIF YANG DITUJUKAN KE USER -->
+    <section class="section-card" id="renrakuSectionCard">
+      <div class="section-header">
+        <div class="section-title"><span class="section-dot orange"></span> Renraku untuk Anda (連絡 - Informasi Aktif)</div>
+        <span style="font-size: 12px; color: #854D0E; font-weight: 600;" id="renrakuCountInfo">Memuat...</span>
+      </div>
+      <div class="section-body">
+        <div class="scroll-list-box" id="renrakuInboxBox"></div>
+      </div>
+    </section>
+
     <!-- BAGIAN 1: EMPLOYEE MASTER -->
     <section class="section-card">
       <div class="section-header">
@@ -187,12 +198,25 @@
           </div>
           <div class="form-group">
             <label for="inputKategori">Kategori HORENSO *</label>
-            <select id="inputKategori" required>
+            <select id="inputKategori" required onchange="toggleRenrakuTargetBox()">
               <option value="houkoku">houkoku (報告 - Laporan)</option>
               <option value="renraku">renraku (連絡 - Informasi)</option>
               <option value="soudan">soudan (相談 - Konsultasi)</option>
             </select>
           </div>
+
+          <!-- Blok Target Penerima Khusus Kategori RENRAKU -->
+          <div class="form-group" id="renrakuTargetBox" style="display: none; background: #FFFBEB; border: 1px solid #FCD34D; border-radius: 6px; padding: 10px 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <label style="margin: 0; color: #854D0E;">Tujuan Penerima Renraku *</label>
+              <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; font-weight: 700;">
+                <input type="checkbox" id="checkAllRenrakuTargets" onchange="toggleAllRenrakuTargets(this.checked)">
+                Pilih Semua
+              </label>
+            </div>
+            <div id="renrakuTargetCheckboxList" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px; max-height: 160px; overflow-y: auto; padding-right: 4px;"></div>
+          </div>
+
           <div class="form-group">
             <label for="inputStatus">Status Laporan *</label>
             <select id="inputStatus" required>

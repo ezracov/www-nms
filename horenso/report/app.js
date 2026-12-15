@@ -125,10 +125,12 @@ function sortHorensoReports(list) {
 // ==========================================
 let currentUser = null;
 let allEmployeesMap = {};
+let activeEmployeesList = [];
 let ownReportsData = [];
 let subordinateReportsData = [];
 let allSuperReportsData = [];
-let responsesByTrx = {}; // key: id_transaksi -> array of response rows
+let renrakuInboxData = [];
+let responsesByTrx = {};
 let allEmployeesList = [];
 let allHierarchyList = [];
 let activeResponseMode = 'subordinate';
@@ -163,12 +165,173 @@ async function loadResponsesForTransactions(trxIds) {
 }
 
 // ==========================================
-// 4. MODAL INPUT LAPORAN BARU
+// 4. SEKSI RENRAKU (renraku_transaction)
+// ==========================================
+function renderRenrakuTargetCheckboxes() {
+  const listEl = document.getElementById('renrakuTargetCheckboxList');
+  if (!listEl) return;
+
+  if (activeEmployeesList.length === 0) {
+    listEl.innerHTML = `<span style="font-size:12px; color:var(--text-secondary);">Tidak ada karyawan aktif.</span>`;
+    return;
+  }
+
+  const myToken = currentUser?.emp_token || '';
+
+  listEl.innerHTML = activeEmployeesList.map(emp => {
+    const isSelf = emp.emp_token === myToken;
+    return `
+      <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; font-weight: 500; cursor: pointer; background: #FFFFFF; border: 1px solid var(--border-color); padding: 5px 8px; border-radius: 5px;">
+        <input type="checkbox" class="renraku-target-cb" value="${escapeHtml(emp.emp_token)}" ${isSelf ? 'checked' : ''} onchange="syncSelectAllCheckbox()">
+        <span><strong>${escapeHtml(emp.emp_name)}</strong> <span style="color:var(--text-secondary);">(${escapeHtml(emp.emp_section)})</span>${isSelf ? ' <em style="color:#0369A1;">(Anda)</em>' : ''}</span>
+      </label>
+    `;
+  }).join('');
+
+  syncSelectAllCheckbox();
+}
+
+function toggleRenrakuTargetBox() {
+  const kat = document.getElementById('inputKategori')?.value;
+  const box = document.getElementById('renrakuTargetBox');
+  if (!box) return;
+
+  if (kat === 'renraku') {
+    box.style.display = 'flex';
+    renderRenrakuTargetCheckboxes();
+  } else {
+    box.style.display = 'none';
+    const checkAll = document.getElementById('checkAllRenrakuTargets');
+    if (checkAll) checkAll.checked = false;
+    document.querySelectorAll('.renraku-target-cb').forEach(cb => {
+      cb.checked = false;
+    });
+  }
+}
+
+function toggleAllRenrakuTargets(checked) {
+  document.querySelectorAll('.renraku-target-cb').forEach(cb => {
+    cb.checked = checked;
+  });
+}
+
+function syncSelectAllCheckbox() {
+  const allCb = [...document.querySelectorAll('.renraku-target-cb')];
+  const checkAll = document.getElementById('checkAllRenrakuTargets');
+  if (!checkAll || allCb.length === 0) return;
+  checkAll.checked = allCb.every(cb => cb.checked);
+}
+
+function getSelectedRenrakuTokens() {
+  return [...document.querySelectorAll('.renraku-target-cb:checked')].map(cb => cb.value);
+}
+
+function formatRenrakuTargetsDisplay(tokenTujuan) {
+  const targets = Array.isArray(tokenTujuan) ? tokenTujuan : [];
+  const activeTokens = activeEmployeesList.map(e => e.emp_token).filter(Boolean);
+
+  const isAllEmployee =
+    activeTokens.length > 0 &&
+    activeTokens.every(tok => targets.includes(tok));
+
+  if (isAllEmployee) {
+    return 'All Employee';
+  }
+
+  return targets
+    .map(tok => allEmployeesMap[tok]?.emp_name || tok)
+    .join(', ');
+}
+
+async function loadRenrakuForCurrentUser() {
+  if (!currentUser || !currentUser.emp_token) return;
+
+  const { data, error } = await db
+    .from('renraku_transaction')
+    .select('*')
+    .eq('status_renraku', 'active')
+    .contains('token_tujuan', [currentUser.emp_token])
+    .order('timestamp', { ascending: false });
+
+  if (error) {
+    console.error('Gagal memuat renraku_transaction:', error);
+    return;
+  }
+
+  renrakuInboxData = data || [];
+  renderRenrakuInbox();
+}
+
+function renderRenrakuInbox() {
+  const boxEl = document.getElementById('renrakuInboxBox');
+  const countEl = document.getElementById('renrakuCountInfo');
+  if (!boxEl) return;
+
+  if (countEl) {
+    countEl.textContent = `${renrakuInboxData.length} informasi aktif`;
+  }
+
+  if (renrakuInboxData.length === 0) {
+    boxEl.innerHTML = `<div class="empty-state">Belum ada informasi Renraku aktif yang ditujukan kepada Anda.</div>`;
+    return;
+  }
+
+  boxEl.innerHTML = `<div style="padding: 10px; display: flex; flex-direction: column; gap: 8px;">` +
+    renrakuInboxData.map(item => {
+      const sender = allEmployeesMap[item.emp_token];
+      const senderLabel = sender
+        ? `${sender.emp_name} (${sender.emp_section})`
+        : item.emp_token;
+      const isCreator = currentUser && item.emp_token === currentUser.emp_token;
+      const targetDisplay = formatRenrakuTargetsDisplay(item.token_tujuan);
+
+      return `
+        <div class="renraku-item-card">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap;">
+            <div>
+              <strong style="font-size: 13px;">Dari: ${escapeHtml(senderLabel)}</strong>
+              <span style="font-size: 11.5px; color: var(--text-secondary); margin-left: 6px;">• ${formatWibTimestamp(item.timestamp)}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span class="badge stat-selesai">active</span>
+              ${isCreator ? `
+                <button type="button" class="btn btn-secondary" style="padding: 2px 8px; min-height: 24px; font-size: 11px;" onclick="toggleRenrakuStatus('${item.id}', 'inactive')">
+                  Set Inactive
+                </button>
+              ` : ''}
+            </div>
+          </div>
+          <div style="font-size: 13px; color: var(--text-primary); white-space: pre-wrap;">${escapeHtml(item.isi_laporan)}</div>
+          <div style="font-size: 11px; color: #854D0E; font-weight: 600;">Tujuan: ${escapeHtml(targetDisplay)}</div>
+        </div>
+      `;
+    }).join('') +
+    `</div>`;
+}
+
+async function toggleRenrakuStatus(renrakuId, nextStatus) {
+  const { error } = await db
+    .from('renraku_transaction')
+    .update({ status_renraku: nextStatus })
+    .eq('id', renrakuId)
+    .eq('emp_token', currentUser.emp_token);
+
+  if (error) {
+    alert('Gagal mengubah status renraku: ' + error.message);
+    return;
+  }
+
+  await loadRenrakuForCurrentUser();
+}
+
+// ==========================================
+// 5. MODAL INPUT LAPORAN BARU
 // ==========================================
 function openCreateModal() {
   if (currentUser && !document.getElementById('inputBagian').value) {
     document.getElementById('inputBagian').value = currentUser.emp_section || '';
   }
+  toggleRenrakuTargetBox();
   document.getElementById('createModal').classList.add('active');
 }
 
@@ -177,7 +340,7 @@ function closeCreateModal() {
 }
 
 // ==========================================
-// 5. HALAMAN KARYAWAN (/report?token=...)
+// 6. HALAMAN KARYAWAN (/report?token=...)
 // ==========================================
 async function initReportPage() {
   startWibClock();
@@ -203,6 +366,10 @@ async function initReportPage() {
     if (emp.emp_token) allEmployeesMap[emp.emp_token] = emp;
   });
 
+  activeEmployeesList = employees.filter(
+    e => e.emp_token && e.emp_status && e.emp_status.toLowerCase() === 'active'
+  );
+
   const user = employees.find(e => e.emp_token === token);
   if (!user || user.emp_status.toLowerCase() !== 'active') {
     showAccessDenied('Token karyawan tidak terdaftar atau berstatus Inactive.');
@@ -215,9 +382,11 @@ async function initReportPage() {
   document.getElementById('inputBagian').value = user.emp_section || '';
 
   renderEmployeeProfile(user);
+  renderRenrakuTargetCheckboxes();
   document.getElementById('newReportForm').addEventListener('submit', handleCreateReport);
 
   await Promise.all([
+    loadRenrakuForCurrentUser(),
     loadOwnReports(),
     loadSubordinateReports()
   ]);
@@ -258,33 +427,84 @@ async function loadOwnReports() {
 
 async function handleCreateReport(e) {
   e.preventDefault();
+
+  const bagianVal = document.getElementById('inputBagian').value.trim();
+  const kategoriVal = document.getElementById('inputKategori').value;
+  const statusVal = document.getElementById('inputStatus').value;
+  const isiVal = document.getElementById('inputIsi').value.trim();
+  const catatanVal = document.getElementById('inputCatatan').value.trim() || null;
+
+  let selectedTargets = [];
+  if (kategoriVal === 'renraku') {
+    selectedTargets = getSelectedRenrakuTokens();
+    if (selectedTargets.length === 0) {
+      alert('Pilih minimal satu penerima untuk kategori renraku.');
+      return;
+    }
+    if (currentUser?.emp_token && !selectedTargets.includes(currentUser.emp_token)) {
+      selectedTargets.push(currentUser.emp_token);
+    }
+    selectedTargets = [...new Set(selectedTargets)];
+  }
+
   const btn = document.getElementById('btnSubmitReport');
   btn.disabled = true;
   btn.textContent = 'Menyimpan...';
 
+  const nowIso = new Date().toISOString();
   const payload = {
     emp_token: currentUser.emp_token,
-    bagian_proses: document.getElementById('inputBagian').value.trim(),
-    kategori: document.getElementById('inputKategori').value,
-    status_laporan: document.getElementById('inputStatus').value,
-    isi_laporan: document.getElementById('inputIsi').value.trim(),
-    catatan: document.getElementById('inputCatatan').value.trim() || null
+    bagian_proses: bagianVal,
+    kategori: kategoriVal,
+    status_laporan: statusVal,
+    isi_laporan: isiVal,
+    catatan: catatanVal
   };
 
-  const { error } = await db.from('horenso_transaction').insert([payload]);
-
-  btn.disabled = false;
-  btn.textContent = '+ Simpan Laporan';
+  const { data: insertedTrx, error } = await db
+    .from('horenso_transaction')
+    .insert([payload])
+    .select('id_transaksi, timestamp_create')
+    .single();
 
   if (error) {
+    btn.disabled = false;
+    btn.textContent = '+ Simpan Laporan';
     alert('Gagal menyimpan laporan: ' + error.message);
     return;
   }
 
+  if (kategoriVal === 'renraku') {
+    const { error: renrakuErr } = await db
+      .from('renraku_transaction')
+      .insert([{
+        id_transaksi: insertedTrx?.id_transaksi || null,
+        timestamp: insertedTrx?.timestamp_create || nowIso,
+        emp_token: currentUser.emp_token,
+        isi_laporan: isiVal,
+        status_renraku: 'active',
+        token_tujuan: selectedTargets
+      }]);
+
+    if (renrakuErr) {
+      console.error('Gagal simpan renraku_transaction:', renrakuErr);
+      alert('Laporan tersimpan, tetapi gagal menyimpan data tujuan Renraku: ' + renrakuErr.message);
+    }
+  }
+
+  btn.disabled = false;
+  btn.textContent = '+ Simpan Laporan';
+
   document.getElementById('inputIsi').value = '';
   document.getElementById('inputCatatan').value = '';
+  document.getElementById('inputKategori').value = 'houkoku';
+  toggleRenrakuTargetBox();
   closeCreateModal();
-  await loadOwnReports();
+
+  await Promise.all([
+    loadOwnReports(),
+    loadRenrakuForCurrentUser()
+  ]);
 }
 
 function renderOwnReports() {
@@ -509,7 +729,7 @@ function resetSubFilters() {
 }
 
 // ==========================================
-// 6. MODAL EDIT TRANSAKSI (KARYAWAN & SUPERUSER)
+// 7. MODAL EDIT TRANSAKSI (KARYAWAN & SUPERUSER)
 // ==========================================
 function openEditModal(idTransaksi, isSuperuser) {
   const sourceList = isSuperuser ? allSuperReportsData : ownReportsData;
@@ -536,11 +756,12 @@ async function saveReportEdit(isSuperuser = false) {
   btn.disabled = true;
   btn.textContent = 'Menyimpan...';
 
+  const isiBaru = document.getElementById('editIsi').value.trim();
   const updates = {
     bagian_proses: document.getElementById('editBagian').value.trim(),
     kategori: document.getElementById('editKategori').value,
     status_laporan: document.getElementById('editStatus').value,
-    isi_laporan: document.getElementById('editIsi').value.trim(),
+    isi_laporan: isiBaru,
     catatan: document.getElementById('editCatatan').value.trim() || null
   };
 
@@ -557,16 +778,21 @@ async function saveReportEdit(isSuperuser = false) {
     return;
   }
 
+  await db
+    .from('renraku_transaction')
+    .update({ isi_laporan: isiBaru })
+    .eq('id_transaksi', id);
+
   closeEditModal();
   if (isSuperuser) {
     await loadAllSuperReports();
   } else {
-    await loadOwnReports();
+    await Promise.all([loadOwnReports(), loadRenrakuForCurrentUser()]);
   }
 }
 
 // ==========================================
-// 7. MODAL MULTI-TANGGAPAN ATASAN (horenso_response)
+// 8. MODAL MULTI-TANGGAPAN ATASAN (horenso_response)
 // ==========================================
 function getCurrentResponderToken(isSuperuser) {
   if (isSuperuser) return 'SUPERUSER';
@@ -691,7 +917,6 @@ async function saveSuperiorResponse(isSuperuser = false) {
     return;
   }
 
-  // Update status laporan & sentuh timestamp_lastupdate di horenso_transaction
   const { error: trxError } = await db
     .from('horenso_transaction')
     .update({
@@ -719,7 +944,7 @@ async function saveSuperiorResponse(isSuperuser = false) {
 }
 
 // ==========================================
-// 8. HALAMAN SUPERUSER (/superuser)
+// 9. HALAMAN SUPERUSER (/superuser)
 // ==========================================
 async function initSuperuserPage() {
   startWibClock();
