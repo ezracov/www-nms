@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOWI Inventory Ledger | PT. Nagata Opto Works Indonesia</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Supabase JS Client & SheetJS (XLSX Export) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <!-- Sticky Top Header -->
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <div class="logo-wrapper">
+          <img src="logo.png" alt="Logo PT NOWI" class="brand-logo" onerror="this.style.display='none'" />
+        </div>
+        <div class="brand-text">
+          <h1>NOWI Inventory Ledger</h1>
+          <p>PT. Nagata Opto Works Indonesia &bull; Laporan Mutasi Persediaan</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div id="connectionStatus" class="status-badge status-loading">
+          <span class="status-dot"></span>
+          <span id="statusText">Memuat Data...</span>
+        </div>
+        <button id="btnDownload" class="btn btn-primary" title="Unduh Laporan Excel sesuai filter aktif">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Download Laporan</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Filter & Control Panel -->
+    <section class="card filter-panel">
+      <div class="filter-grid">
+        <div class="form-group">
+          <label for="filterStartDate">Dari Tanggal</label>
+          <input type="date" id="filterStartDate" class="form-control" />
+        </div>
+
+        <div class="form-group">
+          <label for="filterEndDate">Sampai Tanggal</label>
+          <input type="date" id="filterEndDate" class="form-control" />
+        </div>
+
+        <div class="form-group">
+          <label for="filterJenisBarang">Jenis Barang</label>
+          <select id="filterJenisBarang" class="form-control">
+            <option value="ALL">SEMUA JENIS BARANG</option>
+            <option value="BAHAN BAKU">BAHAN BAKU</option>
+            <option value="BAHAN PENOLONG">BAHAN PENOLONG</option>
+            <option value="BARANG SPAREPART">BARANG SPAREPART</option>
+            <option value="ASSET">ASSET</option>
+          </select>
+        </div>
+
+        <div class="form-group search-group">
+          <label for="filterSearch">Cari Item Code / Nama Barang</label>
+          <div class="search-input-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="filterSearch" class="form-control" placeholder="Ketik kode atau nama barang..." />
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-footer">
+        <div class="active-period-info" id="activePeriodInfo">
+          Periode Aktif: <strong>-</strong>
+        </div>
+        <div class="filter-buttons">
+          <button id="btnResetFilter" class="btn btn-secondary">Reset Default</button>
+          <button id="btnApplyFilter" class="btn btn-navy">Terapkan Filter</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Summary KPI Cards -->
+    <section class="summary-grid">
+      <div class="card summary-card">
+        <span class="summary-label">Total Item Ditampilkan</span>
+        <strong class="summary-value" id="sumTotalItems">0</strong>
+        <span class="summary-sub">Item terdaftar sesuai filter</span>
+      </div>
+      <div class="card summary-card">
+        <span class="summary-label">Total Qty Pemasukan</span>
+        <strong class="summary-value text-in" id="sumTotalIn">0</strong>
+        <span class="summary-sub">Akumulasi kuantitas masuk</span>
+      </div>
+      <div class="card summary-card">
+        <span class="summary-label">Total Qty Pengeluaran</span>
+        <strong class="summary-value text-out" id="sumTotalOut">0</strong>
+        <span class="summary-sub">Akumulasi kuantitas keluar</span>
+      </div>
+      <div class="card summary-card">
+        <span class="summary-label">Item Aktif Bermutasi</span>
+        <strong class="summary-value text-navy" id="sumActiveItems">0</strong>
+        <span class="summary-sub">Memiliki transaksi pada periode ini</span>
+      </div>
+    </section>
+
+    <!-- Main Ledger Table Card -->
+    <section class="card table-card">
+      <div class="table-header-bar">
+        <div>
+          <h2>Tabel Mutasi Persediaan</h2>
+          <p class="table-hint">Klik angka pada kolom <strong>Pemasukan</strong> atau <strong>Pengeluaran</strong> untuk melihat rincian transaksi.</p>
+        </div>
+        <button id="btnRefreshData" class="btn btn-ghost" title="Muat ulang data terbaru dari server">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          <span>Sync Data</span>
+        </button>
+      </div>
+
+      <div class="table-responsive">
+        <table class="ledger-table" id="ledgerTable">
+          <thead>
+            <tr>
+              <th class="col-no">No.</th>
+              <th class="col-code">Item Code</th>
+              <th class="col-name">Nama Barang</th>
+              <th class="col-type">Jenis Barang</th>
+              <th class="col-unit">Satuan</th>
+              <th class="col-num">Saldo Awal</th>
+              <th class="col-num">Pemasukan</th>
+              <th class="col-num">Pengeluaran</th>
+              <th class="col-num">Saldo Akhir</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerTableBody">
+            <tr>
+              <td colspan="9" class="table-empty-state">Mengambil data dari Supabase...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Drill-Down Detail Transaksi -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span id="modalBadge" class="modal-type-badge">DETAIL PEMASUKAN</span>
+          <h3 id="modalTitle">Nama Barang</h3>
+          <p id="modalSubtitle" class="modal-subtitle">Item Code &bull; Periode</p>
+        </div>
+        <button id="btnCloseModalTop" class="modal-close-icon" aria-label="Tutup">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="table-responsive modal-table-wrap">
+          <table class="detail-table">
+            <thead>
+              <tr>
+                <th style="width: 48px;">No.</th>
+                <th style="width: 175px;">Tanggal &amp; Waktu (WIB)</th>
+                <th class="text-right" style="width: 120px;">Qty</th>
+                <th>Remarks / Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="modalTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="modal-total">
+          Total Kuantitas: <strong id="modalTotalQty">0</strong> <span id="modalUnitLabel">PCS</span>
+        </div>
+        <button id="btnCloseModalBottom" class="btn btn-navy">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
