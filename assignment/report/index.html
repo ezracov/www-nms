@@ -1,187 +1,1536 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aplikasi Penugasan</title>
-  <link rel="stylesheet" href="style.css">
-  
-  <!-- CDN Supabase JS Client v2 -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>WO Monitoring System</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- FontAwesome Icons CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Supabase JS Client SDK v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            900: '#14532d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .animate-fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Mobile Specific Touches for S24 Ultra Screen Ratio */
+        .safe-area-padding {
+            padding-left: max(1rem, env(safe-area-inset-left));
+            padding-right: max(1rem, env(safe-area-inset-right));
+        }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
 </head>
-<body>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col pb-6">
 
-  <!-- Screen Login Token -->
-  <div id="login-screen" class="screen-container">
-    <div class="login-card">
-      <h2>Sistem Penugasan</h2>
-      <p>Masukkan Token Akses Anda</p>
-      <form id="login-form">
-        <input type="text" id="token-input" placeholder="Contoh: OPT-001" required>
-        <button type="submit" class="btn btn-primary">Masuk</button>
-      </form>
-    </div>
-  </div>
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md safe-area-padding">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between py-2.5 sm:h-16 gap-2 sm:gap-0">
+                <!-- Logo & System Title -->
+                <div class="flex items-center justify-between sm:justify-start space-x-3">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="bg-blue-600 p-2 sm:p-2.5 rounded-xl text-white shadow-lg shadow-blue-600/30">
+                            <i class="fa-solid fa-industry text-lg sm:text-xl"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <h1 class="text-sm sm:text-lg font-bold leading-tight">WO Monitoring</h1>
+                                <span id="supabaseStatusBadge" class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1 animate-pulse"></span>
+                                    Connecting...
+                                </span>
+                            </div>
+                            <p class="text-[10px] sm:text-xs text-slate-400">Live Supabase Database Sync</p>
+                        </div>
+                    </div>
 
-  <!-- Screen Utama Application -->
-  <div id="app-screen" class="screen-container hidden">
-    <!-- Header Topbar -->
-    <header class="topbar">
-      <div class="user-info">
-        <span id="user-name-display">Nama User</span>
-        <span id="user-role-badge" class="badge">ROLE</span>
-      </div>
-      <button id="logout-btn" class="btn btn-secondary btn-sm">Keluar</button>
+                    <!-- Mobile Refresh Icon Button -->
+                    <button onclick="refreshData()" title="Refresh" class="sm:hidden bg-slate-800 hover:bg-slate-700 text-slate-200 p-2 rounded-lg text-xs border border-slate-700">
+                        <i id="refreshIconMobile" class="fa-solid fa-rotate"></i>
+                    </button>
+                </div>
+
+                <!-- Top Quick Actions -->
+                <div class="flex items-center space-x-2 overflow-x-auto pb-1 sm:pb-0 hide-scrollbar">
+                    <button onclick="refreshData()" title="Fetch latest data from Supabase" class="hidden sm:flex bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition items-center space-x-2 border border-slate-700 whitespace-nowrap">
+                        <i id="refreshIcon" class="fa-solid fa-rotate"></i>
+                        <span>Refresh Data</span>
+                    </button>
+                    
+                    <!-- Tombol Download Direct Database Plan & Achievement -->
+                    <button onclick="downloadTableDirect('plan_data')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center space-x-1.5 shadow-lg shadow-indigo-600/20 whitespace-nowrap">
+                        <i class="fa-solid fa-download text-xs"></i>
+                        <span>Download Plan</span>
+                    </button>
+                    <button onclick="downloadTableDirect('achievement_data')" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center space-x-1.5 shadow-lg shadow-teal-600/20 whitespace-nowrap">
+                        <i class="fa-solid fa-download text-xs"></i>
+                        <span>Download Achievement</span>
+                    </button>
+
+                    <button onclick="openModal('modalPlan')" class="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center space-x-1.5 shadow-lg shadow-blue-600/20 whitespace-nowrap">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                        <span>Buat Plan WO</span>
+                    </button>
+                    <button onclick="openModal('modalAchievement')" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center space-x-1.5 shadow-lg shadow-emerald-600/20 whitespace-nowrap">
+                        <i class="fa-solid fa-clipboard-check text-xs"></i>
+                        <span>Input Realisasi</span>
+                    </button>
+                    <button onclick="openModal('modalUpdateCatatan')" class="flex-1 sm:flex-none bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center space-x-1.5 shadow-lg shadow-purple-600/20 whitespace-nowrap">
+                        <i class="fa-solid fa-toggle-on text-xs"></i>
+                        <span>Status Tanggal</span>
+                    </button>
+                </div>
+            </div>
+        </div>
     </header>
 
-    <!-- Tampilan Role Operator (Mobile First) -->
-    <main id="operator-view" class="view-container hidden">
-      <div class="tab-navigation">
-        <button id="tab-wo-btn" class="tab-btn active">Penugasan Hari Ini</button>
-        <button id="tab-history-btn" class="tab-btn">Riwayat Saya</button>
-      </div>
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
 
-      <!-- Tab 1: List WO Penugasan -->
-      <section id="tab-wo-content" class="tab-content active">
-        <div id="wo-list-container" class="card-list">
-          <p class="loading-text">Memuat data penugasan...</p>
+        <!-- Notification Banner / Connection Status Info -->
+        <div id="toastNotification" class="hidden transition-all duration-300 p-3 sm:p-4 rounded-xl border flex items-center justify-between shadow-sm animate-fade-in text-xs sm:text-sm">
+            <div class="flex items-center space-x-2.5">
+                <i id="toastIcon" class="fa-solid text-base sm:text-lg"></i>
+                <div>
+                    <span id="toastMessage" class="font-semibold block leading-tight"></span>
+                    <span id="toastSubtext" class="text-[10px] sm:text-xs opacity-80"></span>
+                </div>
+            </div>
+            <button onclick="closeToast()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark"></i></button>
         </div>
-      </section>
 
-      <!-- Tab 2: Riwayat Input Operator -->
-      <section id="tab-history-content" class="tab-content">
-        <div id="operator-history-container" class="card-list">
-          <p class="loading-text">Memuat riwayat input...</p>
-        </div>
-      </section>
+        <!-- KPI Metrics Cards Section -->
+        <section class="grid grid-cols-2 md:grid-cols-5 gap-2.5 sm:gap-4">
+            <!-- Total Work Orders -->
+            <div class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <span class="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Total WO</span>
+                    <span class="p-1.5 bg-slate-100 text-slate-600 rounded-lg text-xs"><i class="fa-solid fa-list-check"></i></span>
+                </div>
+                <div class="mt-2 sm:mt-3">
+                    <span id="statTotalWo" class="text-xl sm:text-2xl font-bold text-slate-900">0</span>
+                    <span class="text-[10px] sm:text-xs text-slate-400 block mt-0.5">WO Terdaftar</span>
+                </div>
+            </div>
+
+            <!-- Belum Dimulai (0%) -->
+            <div class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <span class="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Belum</span>
+                    <span class="p-1.5 bg-rose-50 text-rose-600 rounded-lg text-xs"><i class="fa-solid fa-clock"></i></span>
+                </div>
+                <div class="mt-2 sm:mt-3">
+                    <span id="statBelumDimulai" class="text-xl sm:text-2xl font-bold text-rose-600">0</span>
+                    <span class="text-[10px] sm:text-xs text-slate-400 block mt-0.5">Qty = 0</span>
+                </div>
+            </div>
+
+            <!-- Dalam Proses (1% - 99%) -->
+            <div class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <span class="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Proses</span>
+                    <span class="p-1.5 bg-amber-50 text-amber-600 rounded-lg text-xs"><i class="fa-solid fa-spinner"></i></span>
+                </div>
+                <div class="mt-2 sm:mt-3">
+                    <span id="statDalamProses" class="text-xl sm:text-2xl font-bold text-amber-600">0</span>
+                    <span class="text-[10px] sm:text-xs text-slate-400 block mt-0.5">Progress 1-99%</span>
+                </div>
+            </div>
+
+            <!-- Selesai (>= 100%) -->
+            <div class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <span class="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Selesai</span>
+                    <span class="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg text-xs"><i class="fa-solid fa-circle-check"></i></span>
+                </div>
+                <div class="mt-2 sm:mt-3">
+                    <span id="statSelesai" class="text-xl sm:text-2xl font-bold text-emerald-600">0</span>
+                    <span class="text-[10px] sm:text-xs text-slate-400 block mt-0.5">Progress ≥ 100%</span>
+                </div>
+            </div>
+
+            <!-- Overall Completion Rate -->
+            <div class="col-span-2 md:col-span-1 bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <span class="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Overall Rate</span>
+                    <span class="p-1.5 bg-blue-50 text-blue-600 rounded-lg text-xs"><i class="fa-solid fa-chart-pie"></i></span>
+                </div>
+                <div class="mt-2 sm:mt-3">
+                    <span id="statOverallEfficiency" class="text-xl sm:text-2xl font-bold text-blue-600">0%</span>
+                    <span id="statQtyDetail" class="text-[10px] sm:text-xs text-slate-400 block mt-0.5">0 / 0 Pcs</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Analytics & Filter Bar -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+            <!-- Chart Visualizations -->
+            <div class="lg:col-span-2 bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-3 sm:mb-4">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-slate-800">Visualisasi Plan vs Actual per Bagian</h2>
+                        <p class="text-[11px] sm:text-xs text-slate-500">Rekapitulasi Target Plan vs Akumulasi Actual untuk Bagian CG, SM, dan PO</p>
+                    </div>
+                    <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium flex items-center space-x-1 whitespace-nowrap">
+                        <i class="fa-solid fa-bolt text-amber-500"></i>
+                        <span>Supabase Live</span>
+                    </span>
+                </div>
+                <div class="relative h-48 sm:h-64 w-full">
+                    <canvas id="woChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Filter Controls Panel -->
+            <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-3 sm:space-y-4">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-slate-800 mb-0.5">Filter Data Work Order</h2>
+                    <p class="text-[11px] sm:text-xs text-slate-500 mb-3">Saring status, tanggal, atau kata kunci.</p>
+
+                    <!-- Filter Status Buttons -->
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] sm:text-xs font-semibold text-slate-600 uppercase">Status WO</label>
+                        <div class="flex sm:grid sm:grid-cols-2 gap-1.5 overflow-x-auto hide-scrollbar pb-1 sm:pb-0">
+                            <button onclick="setFilterStatus('ALL')" id="filterBtnALL" class="status-filter-btn text-xs py-2 px-3 rounded-lg font-semibold border text-center transition bg-blue-50 border-blue-500 text-blue-700 whitespace-nowrap">Semua</button>
+                            <button onclick="setFilterStatus('BELUM')" id="filterBtnBELUM" class="status-filter-btn text-xs py-2 px-3 rounded-lg font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition text-center whitespace-nowrap">Belum (0%)</button>
+                            <button onclick="setFilterStatus('PROSES')" id="filterBtnPROSES" class="status-filter-btn text-xs py-2 px-3 rounded-lg font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition text-center whitespace-nowrap">Proses (1-99%)</button>
+                            <button onclick="setFilterStatus('SELESAI')" id="filterBtnSELESAI" class="status-filter-btn text-xs py-2 px-3 rounded-lg font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition text-center whitespace-nowrap">Selesai (≥100%)</button>
+                            <button onclick="setFilterStatus('TIDAK_KELUAR')" id="filterBtnTIDAK_KELUAR" class="status-filter-btn text-xs py-2 px-3 rounded-lg font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition text-center whitespace-nowrap">Tidak Keluar</button>
+
+                            <button onclick="setFilterCatatan('active')" id="filterBtnActive" class="status-catatan-btn text-xs py-2 px-3 rounded-lg font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition text-center whitespace-nowrap">Target Active</button>
+                            <button onclick="setFilterCatatan('inactive')" id="filterBtnInactive" class="status-catatan-btn text-xs py-2 px-3 rounded-lg font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition text-center whitespace-nowrap">Target Inactive</button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Date Range -->
+                    <div class="mt-3">
+                        <label class="text-[10px] sm:text-xs font-semibold text-slate-600 uppercase">Filter Tanggal Produksi</label>
+                        <input type="date" id="filterDate" onchange="handleFilterDateChange()" class="mt-1 w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <!-- Dynamic Search -->
+                    <div class="mt-3">
+                        <label class="text-[10px] sm:text-xs font-semibold text-slate-600 uppercase">Pencarian Cepat</label>
+                        <div class="relative mt-1">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="searchInput" oninput="handleSearch()" placeholder="Cari WO, Operator, Mesin..." class="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 sm:pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <button onclick="resetFilters()" class="text-slate-500 hover:text-blue-600 flex items-center space-x-1 py-1">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Reset Filter</span>
+                    </button>
+                    <button onclick="exportToCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-medium transition flex items-center space-x-1">
+                        <i class="fa-solid fa-file-csv text-emerald-600"></i>
+                        <span>Export CSV Monitor</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Data Table / Mobile Card Grid Section -->
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-3 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-50/50">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center space-x-2">
+                        <span>Monitoring Detail WO</span>
+                        <span id="recordCountBadge" class="bg-slate-200 text-slate-700 text-xs px-2 py-0.5 rounded-full font-medium">0 WO</span>
+                    </h2>
+                    <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">Gabungan live data <code class="bg-slate-100 text-blue-700 px-1 rounded">public.plan_data</code> & <code class="bg-slate-100 text-blue-700 px-1 rounded">public.achievement_data</code></p>
+                </div>
+
+                <div class="flex items-center space-x-2 text-xs">
+                    <span class="text-slate-500 whitespace-nowrap">Urutkan:</span>
+                    <select id="sortBySelect" onchange="renderWOList()" class="w-full sm:w-auto bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="wo_asc">Work Order (A-Z)</option>
+                        <option value="percentage_desc">Persentase Tertinggi</option>
+                        <option value="percentage_asc">Persentase Terendah</option>
+                        <option value="plan_desc">Target Qty Terbesar</option>
+                        <option value="date_desc">Tanggal Terbaru</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Desktop Table View -->
+            <div class="hidden md:block overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-100 text-slate-600 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
+                        <tr>
+                            <th class="px-4 py-3.5">Work Order</th>
+                            <th class="px-4 py-3.5">Operator & Bagian</th>
+                            <th class="px-4 py-3.5">Mesin & Tipe Lensa</th>
+                            <th class="px-4 py-3.5 text-center">Plan Qty</th>
+                            <th class="px-4 py-3.5 text-center">Actual Qty</th>
+                            <th class="px-4 py-3.5 w-48">Progress (%)</th>
+                            <th class="px-4 py-3.5 text-center">Status</th>
+                            <th class="px-4 py-3.5 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="woTableBody" class="divide-y divide-slate-200 bg-white">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Mobile Responsive Card View -->
+            <div id="woMobileCardContainer" class="block md:hidden divide-y divide-slate-200">
+                <!-- Populated by JS for Mobile -->
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="p-8 sm:p-12 text-center">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-600 border-t-transparent mb-2"></div>
+                <p class="text-xs sm:text-sm font-semibold text-slate-700">Mengambil data dari Supabase...</p>
+                <p class="text-[10px] sm:text-xs text-slate-400 mt-1">Project: https://ndfeuudfiuqhasxjszfs.supabase.co</p>
+            </div>
+
+            <!-- Empty Data State -->
+            <div id="emptyState" class="hidden p-8 sm:p-12 text-center">
+                <div class="w-12 h-12 sm:w-16 sm:h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3 text-xl sm:text-2xl">
+                    <i class="fa-solid fa-folder-open"></i>
+                </div>
+                <h3 class="text-sm sm:text-base font-semibold text-slate-700">Tidak Ada Data Work Order</h3>
+                <p class="text-xs text-slate-500 mt-1 mb-4" id="emptyStateSubtitle">Belum ada plan data di Supabase atau kata kunci filter tidak ditemukan.</p>
+                <div class="flex flex-col sm:flex-row justify-center gap-2">
+                    <button onclick="openModal('modalPlan')" class="bg-blue-600 text-white px-3 py-2 rounded-lg text-xs font-semibold hover:bg-blue-700 transition">
+                        + Tambah Plan WO Baru
+                    </button>
+                    <button onclick="useSampleFallbackData()" class="bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold hover:bg-slate-300 transition">
+                        Gunakan Data Simulasi Sample
+                    </button>
+                </div>
+            </div>
+        </section>
+
     </main>
 
-    <!-- Tampilan Role Observer (Desktop First) -->
-    <main id="observer-view" class="view-container hidden">
-      <div class="observer-header">
-        <h2>Dashboard Ketercapaian Produksi</h2>
-        
-        <!-- Filter Controls -->
-        <div class="filter-bar">
-          <div class="filter-group">
-            <label for="filter-date">Tanggal Produksi:</label>
-            <input type="date" id="filter-date">
-          </div>
-          <div class="filter-group">
-            <label for="filter-bagian">Bagian:</label>
-            <select id="filter-bagian">
-              <option value="">-- Semua Bagian --</option>
-            </select>
-          </div>
-          <button id="btn-apply-filter" class="btn btn-primary">Terapkan Filter</button>
-        </div>
-      </div>
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-3 mt-auto text-center text-[10px] sm:text-xs text-slate-500 safe-area-padding">
+        <p>WO Monitoring System &copy; 2026 &bull; Supabase Live Sync (S24 Ultra Compatible)</p>
+    </footer>
 
-      <!-- Summary Section -->
-      <section class="dashboard-section">
-        <h3>Ringkasan Ketercapaian (% Achievement)</h3>
-        <div class="table-responsive">
-          <table class="data-table" id="summary-table">
-            <thead>
-              <tr>
-                <th>Bagian</th>
-                <th>Tipe Lensa</th>
-                <th>Total Plan Qty</th>
-                <th>Total Actual Qty</th>
-                <th>% Ketercapaian</th>
-              </tr>
-            </thead>
-            <tbody>
-              <!-- Dynamic Rows -->
-            </tbody>
-          </table>
-        </div>
-      </section>
+    <!-- MODAL 1: Tambah Plan Data Baru -->
+    <div id="modalPlan" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center hidden p-0 sm:p-4 animate-fade-in">
+        <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-100">
+            <div class="bg-slate-900 text-white px-4 sm:px-6 py-3.5 flex items-center justify-between flex-shrink-0">
+                <h3 class="font-bold text-sm sm:text-base flex items-center space-x-2">
+                    <i class="fa-solid fa-calendar-plus text-blue-400"></i>
+                    <span>Tambah Plan Work Order</span>
+                </h3>
+                <button onclick="closeModal('modalPlan')" class="text-slate-400 hover:text-white transition p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            
+            <form id="formPlan" onsubmit="handleSavePlan(event)" class="p-4 sm:p-6 space-y-3.5 overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Produksi *</label>
+                        <input type="date" id="planTanggal" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Work Order *</label>
+                        <input type="text" id="planWO" placeholder="WO-2026-00X" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
 
-      <!-- Detail Log Section -->
-      <section class="dashboard-section">
-        <h3>Log Input Achievement Keseluruhan</h3>
-        <div class="table-responsive">
-          <table class="data-table" id="detail-table">
-            <thead>
-              <tr>
-                <th>Timestamp</th>
-                <th>Work Order</th>
-                <th>Nama Operator</th>
-                <th>Bagian</th>
-                <th>No. Mesin</th>
-                <th>Tipe Lensa</th>
-                <th>Siklus</th>
-                <th>Actual Qty</th>
-                <th>Catatan Scrap</th>
-                <th>Catatan Kendala</th>
-              </tr>
-            </thead>
-            <tbody>
-              <!-- Dynamic Rows -->
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </main>
-  </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Operator *</label>
+                        <input type="text" id="planOperator" placeholder="Nama Operator" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Bagian *</label>
+                        <select id="planBagian" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="CG">CG</option>
+                            <option value="SM">SM</option>
+                            <option value="PO">PO</option>
+                        </select>
+                    </div>
+                </div>
 
-  <!-- Modal Form Input Operator -->
-  <div id="wo-input-modal" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3>Input Hasil Produksi</h3>
-        <button id="modal-close-btn" class="close-btn">&times;</button>
-      </div>
-      <form id="operator-input-form">
-        <input type="hidden" id="form-wo-id">
-        <input type="hidden" id="form-bagian">
-        <input type="hidden" id="form-nomor-mesin">
-        <input type="hidden" id="form-tipe-lensa">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Mesin *</label>
+                        <input type="text" id="planMesin" placeholder="M-SURF-01" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tipe Lensa *</label>
+                        <input type="text" id="planTipeLensa" placeholder="Single Vision CR-39" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
 
-        <!-- Informational Readonly Details -->
-        <div class="form-info-box">
-          <p><strong>Work Order:</strong> <span id="info-wo"></span></p>
-          <p><strong>Tipe Lensa:</strong> <span id="info-lensa"></span></p>
-          <p><strong>No. Mesin:</strong> <span id="info-mesin"></span> | <strong>Plan Qty:</strong> <span id="info-plan"></span></p>
-          <p><strong>Pencapaian Saat Ini:</strong> <span id="info-progress" style="font-weight: bold; color: #2563eb;"></span></p>
-          <p><strong>Catatan Target:</strong> <span id="info-catatan-target"></span></p>
-        </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Target Quantity (plan_qty) *</label>
+                    <input type="number" id="planQty" min="1" placeholder="200" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
 
-        <!-- Input Fields -->
-        <div class="form-group">
-          <label for="input-siklus">Siklus *</label>
-          <select id="input-siklus" required>
-            <option value="SETTING SELESAI">SETTING SELESAI</option>
-            <option value="PRODUKSI">PRODUKSI</option>
-            <option value="REPAIR">REPAIR</option>
-            <option value="RWK">RWK</option>
-          </select>
-        </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Target</label>
+                    <textarea id="planCatatan" rows="2" placeholder="Catatan opsional..." class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+                </div>
 
-        <div class="form-group">
-          <label for="input-actual-qty">Actual Qty *</label>
-          <input type="number" id="input-actual-qty" min="0" required placeholder="0">
+                <div class="pt-3 border-t border-slate-200 flex justify-end space-x-2">
+                    <button type="button" onclick="closeModal('modalPlan')" class="px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">Batal</button>
+                    <button type="submit" id="btnSavePlan" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition flex items-center space-x-2">
+                        <span>Simpan ke Supabase</span>
+                    </button>
+                </div>
+            </form>
         </div>
-
-        <div class="form-group">
-          <label for="input-catatan-scrap">Catatan Scrap</label>
-          <textarea id="input-catatan-scrap" rows="3" placeholder="Rincian barang scrap (opsional)..."></textarea>
-        </div>
-
-        <div class="form-group">
-          <label for="input-catatan-kendala">Catatan Kendala</label>
-          <textarea id="input-catatan-kendala" rows="3" placeholder="Hambatan/kendala mesin/proses (opsional)..."></textarea>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" id="modal-cancel-btn" class="btn btn-secondary">Batal</button>
-          <button type="submit" id="modal-submit-btn" class="btn btn-primary">Simpan Achievement</button>
-        </div>
-      </form>
     </div>
-  </div>
 
-  <script src="app.js"></script>
+    <!-- MODAL 2: Input Realisasi -->
+    <div id="modalAchievement" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center hidden p-0 sm:p-4 animate-fade-in">
+        <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-100">
+            <div class="bg-emerald-800 text-white px-4 sm:px-6 py-3.5 flex items-center justify-between flex-shrink-0">
+                <h3 class="font-bold text-sm sm:text-base flex items-center space-x-2">
+                    <i class="fa-solid fa-clipboard-check text-emerald-300"></i>
+                    <span>Input Hasil Achievement</span>
+                </h3>
+                <button onclick="closeModal('modalAchievement')" class="text-slate-300 hover:text-white transition p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            
+            <form id="formAchievement" onsubmit="handleSaveAchievement(event)" class="p-4 sm:p-6 space-y-3.5 overflow-y-auto">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Work Order *</label>
+                    <select id="achWO" onchange="autoFillWOData(this.value)" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <!-- Options populated via JS -->
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Operator</label>
+                        <input type="text" id="achOperator" readonly class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-100 border border-slate-200 text-slate-600 rounded-lg cursor-not-allowed">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Siklus Ke- *</label>
+                        <select id="achSiklus" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <option value="Produksi">Produksi</option>
+                            <option value="Repair">Repair</option>
+                            <option value="RWK">RWK</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Mesin / Bagian</label>
+                        <input type="text" id="achMesinBagian" readonly class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-100 border border-slate-200 text-slate-600 rounded-lg cursor-not-allowed">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Actual Qty (Hasil Pcs) *</label>
+                        <input type="number" id="achQty" min="0" step="1" value="0" placeholder="Hasil Pcs" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <span class="text-[10px] text-slate-400 mt-0.5 block">Boleh Diisi 0 (Misal: Kendala/Breakdown)</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Scrap (Rijek/Cacat)</label>
+                    <input type="text" id="achScrap" placeholder="Contoh: 2 pcs baret saat coating" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Kendala (Mesin/Bahan)</label>
+                    <textarea id="achKendala" rows="2" placeholder="Contoh: Lampu UV overheat 10 menit" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 flex justify-end space-x-2">
+                    <button type="button" onclick="closeModal('modalAchievement')" class="px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">Batal</button>
+                    <button type="submit" id="btnSaveAch" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition flex items-center space-x-2">
+                        <span>Simpan Hasil Siklus</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Detail Log Siklus History -->
+    <div id="modalDetail" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center hidden p-0 sm:p-4 animate-fade-in">
+        <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden border border-slate-100 flex flex-col max-h-[90vh]">
+            <div class="bg-slate-900 text-white px-4 sm:px-6 py-3.5 flex items-center justify-between flex-shrink-0">
+                <div>
+                    <span id="detailWOBadge" class="text-[10px] sm:text-xs bg-blue-600 text-white px-2 py-0.5 rounded font-mono uppercase">WO-0000</span>
+                    <h3 id="detailWOTitle" class="font-bold text-sm sm:text-lg leading-tight mt-1">Detail Achievement Work Order</h3>
+                </div>
+                <button onclick="closeModal('modalDetail')" class="text-slate-400 hover:text-white transition p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-6">
+                <!-- Info Header Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 bg-slate-50 p-3 sm:p-4 rounded-xl border border-slate-200 text-xs">
+                    <div>
+                        <span class="text-slate-400 block text-[10px] sm:text-xs">Operator:</span>
+                        <strong id="detailOperator" class="text-slate-700 font-semibold block truncate">-</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-[10px] sm:text-xs">Bagian:</span>
+                        <strong id="detailBagian" class="text-slate-700 font-semibold block truncate">-</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-[10px] sm:text-xs">Mesin:</span>
+                        <strong id="detailMesin" class="text-slate-700 font-semibold block truncate">-</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-[10px] sm:text-xs">Tipe Lensa:</span>
+                        <strong id="detailTipeLensa" class="text-slate-700 font-semibold block truncate">-</strong>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div>
+                    <div class="flex justify-between items-center text-xs mb-1">
+                        <span class="font-semibold text-slate-700">Akumulasi Target Plan:</span>
+                        <span id="detailProgressText" class="font-bold text-blue-600">0 / 0 Pcs (0%)</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2.5 sm:h-3 overflow-hidden">
+                        <div id="detailProgressBar" class="h-full bg-blue-600 transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Log History Table/List -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
+                            Riwayat Input Siklus (<code class="text-slate-700">achievement_data</code>)
+                        </h4>
+                        <button onclick="openModalForSpecificWO()" class="text-emerald-600 hover:text-emerald-700 text-xs font-semibold flex items-center space-x-1 py-1">
+                            <i class="fa-solid fa-plus text-xs"></i>
+                            <span>Tambah Siklus</span>
+                        </button>
+                    </div>
+                    
+                    <div class="border border-slate-200 rounded-xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs min-w-[500px]">
+                                <thead class="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-2.5">Waktu</th>
+                                        <th class="p-2.5">Siklus</th>
+                                        <th class="p-2.5 text-center">Actual Qty</th>
+                                        <th class="p-2.5">Catatan Scrap</th>
+                                        <th class="p-2.5">Catatan Kendala</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="detailLogsBody" class="divide-y divide-slate-200 bg-white">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3 sm:p-4 bg-slate-50 border-t border-slate-200 flex justify-end flex-shrink-0">
+                <button onclick="closeModal('modalDetail')" class="w-full sm:w-auto px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold transition">Tutup Window</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Update Catatan Target / Status per Tanggal Produksi -->
+    <div id="modalUpdateCatatan" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center hidden p-0 sm:p-4 animate-fade-in">
+        <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-100">
+            <div class="bg-purple-800 text-white px-4 sm:px-6 py-3.5 flex items-center justify-between flex-shrink-0">
+                <h3 class="font-bold text-sm sm:text-base flex items-center space-x-2">
+                    <i class="fa-solid fa-toggle-on text-purple-300"></i>
+                    <span>Update Status Tanggal Produksi</span>
+                </h3>
+                <button onclick="closeModal('modalUpdateCatatan')" class="text-slate-300 hover:text-white transition p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            
+            <form id="formUpdateCatatan" onsubmit="handleUpdateCatatanTarget(event)" class="p-4 sm:p-6 space-y-4 overflow-y-auto">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Produksi *</label>
+                    <input type="date" id="updateCatatanTanggal" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                    <span class="text-[10px] text-slate-400 mt-0.5 block">Semua Work Order pada tanggal ini akan diperbarui catatan targetnya.</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Status Target (catatan_target) *</label>
+                    <select id="updateCatatanStatus" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 flex justify-end space-x-2">
+                    <button type="button" onclick="closeModal('modalUpdateCatatan')" class="px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">Batal</button>
+                    <button type="submit" id="btnSaveUpdateCatatan" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold transition flex items-center space-x-2">
+                        <span>Update Supabase</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Supabase Project Credentials
+        const SUPABASE_URL = "https://ndfeuudfiuqhasxjszfs.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_Yl8OT1nfLTYqnErcBQrH_A_Tb97jmj_";
+
+        let supabaseClient = null;
+        let isUsingFallbackData = false;
+
+        // Global State Data Storage
+        let rawPlanData = [];
+        let rawAchievementData = [];
+        let currentFilterStatus = 'ALL';
+        let currentFilterCatatan = 'ALL';
+        let searchQuery = '';
+        let selectedDate = '';
+        let woChartInstance = null;
+        let selectedWOForDetail = null;
+
+        // Sample Backup Fallback Data
+        const samplePlanData = [
+            { id: 1, tanggal_produksi: '2026-09-28', work_order: 'WO-2026-001', nama_operator: 'Budi Santoso', bagian: 'CG', nomor_mesin: 'M-CG-01', tipe_lensa: 'Single Vision Polycarbonate', plan_qty: 250, catatan_target: 'Prioritas ekspor' },
+            { id: 2, tanggal_produksi: '2026-09-28', work_order: 'WO-2026-002', nama_operator: 'Siti Rahma', bagian: 'SM', nomor_mesin: 'M-SM-03', tipe_lensa: 'Progressive Anti-Reflective', plan_qty: 180, catatan_target: 'Super hydrophobic' },
+            { id: 3, tanggal_produksi: '2026-09-28', work_order: 'WO-2026-003', nama_operator: 'Agus Wijaya', bagian: 'PO', nomor_mesin: 'M-PO-02', tipe_lensa: 'Bifocal Flattop', plan_qty: 200, catatan_target: 'Standar order' },
+            { id: 4, tanggal_produksi: '2026-09-28', work_order: 'WO-2026-004', nama_operator: 'Dewi Lestari', bagian: 'CG', nomor_mesin: 'M-CG-02', tipe_lensa: 'Blue Shield Photochromic', plan_qty: 150, catatan_target: 'QC ketat' }
+        ];
+
+        const sampleAchievementData = [
+            { id: 101, timestamp: '2026-09-28 09:30', work_order: 'WO-2026-001', nama_operator: 'Budi Santoso', bagian: 'CG', nomor_mesin: 'M-CG-01', tipe_lensa: 'Single Vision Polycarbonate', siklus: 'Siklus 1', actual_qty: 125, catatan_scrap: '1 pc baret', catatan_kendala: 'Lancar' },
+            { id: 102, timestamp: '2026-09-28 14:00', work_order: 'WO-2026-001', nama_operator: 'Budi Santoso', bagian: 'CG', nomor_mesin: 'M-CG-01', tipe_lensa: 'Single Vision Polycarbonate', siklus: 'Siklus 2', actual_qty: 125, catatan_scrap: 'Nihil', catatan_kendala: 'Lancar' },
+            { id: 103, timestamp: '2026-09-28 10:15', work_order: 'WO-2026-002', nama_operator: 'Siti Rahma', bagian: 'SM', nomor_mesin: 'M-SM-03', tipe_lensa: 'Progressive Anti-Reflective', siklus: 'Siklus 1', actual_qty: 110, catatan_scrap: '2 pcs gelembung', catatan_kendala: 'Vakum lambat' }
+        ];
+
+        // Initialize Application
+        window.addEventListener('DOMContentLoaded', async () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('planTanggal').value = today;
+
+            initChart();
+            initSupabaseSDK();
+            await fetchSupabaseData();
+        });
+
+        // Initialize Supabase JS SDK
+        function initSupabaseSDK() {
+            try {
+                if (window.supabase) {
+                    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                    console.log("Supabase Client initialized successfully.");
+                } else {
+                    console.warn("Supabase SDK CDN failed to load. Switching to local mode.");
+                    setConnectionStatus('error', 'SDK Load Error');
+                }
+            } catch (err) {
+                console.error("Supabase init error:", err);
+                setConnectionStatus('error', 'Connection Error');
+            }
+        }
+
+        // Helper ambil semua baris dengan pagination (.range) agar tidak terpotong di 1000 baris
+        async function fetchAllRows(tableName, orderByCol = null, ascending = true) {
+            const pageSize = 1000;
+            let from = 0;
+            let allRows = [];
+
+            while (true) {
+                let query = supabaseClient
+                    .from(tableName)
+                    .select('*')
+                    .range(from, from + pageSize - 1);
+
+                if (orderByCol) {
+                    query = query.order(orderByCol, { ascending });
+                }
+
+                const { data, error } = await query;
+                if (error) throw error;
+
+                if (!data || data.length === 0) break;
+
+                allRows = allRows.concat(data);
+
+                if (data.length < pageSize) break;
+
+                from += pageSize;
+            }
+
+            return allRows;
+        }
+
+        // Fetch Live Data from Supabase Tables
+        async function fetchSupabaseData() {
+            showLoading(true);
+            const refreshIcon = document.getElementById('refreshIcon');
+            const refreshIconMobile = document.getElementById('refreshIconMobile');
+            if (refreshIcon) refreshIcon.classList.add('fa-spin');
+            if (refreshIconMobile) refreshIconMobile.classList.add('fa-spin');
+
+            if (!supabaseClient) {
+                useSampleFallbackData("Supabase SDK belum diinisialisasi.");
+                if (refreshIcon) refreshIcon.classList.remove('fa-spin');
+                if (refreshIconMobile) refreshIconMobile.classList.remove('fa-spin');
+                return;
+            }
+
+            try {
+                const [plans, achievements] = await Promise.all([
+                    fetchAllRows('plan_data', 'created_at', false),
+                    fetchAllRows('achievement_data', 'timestamp', false)
+                ]);
+
+                rawPlanData = plans || [];
+                rawAchievementData = achievements || [];
+                isUsingFallbackData = false;
+
+                setConnectionStatus('connected', 'Supabase Connected');
+
+                if (rawPlanData.length === 0) {
+                    showToast('Terkoneksi ke Supabase, namun tabel plan_data masih kosong.', 'info');
+                } else {
+                    showToast(`Data dimuat (${rawPlanData.length} plan, ${rawAchievementData.length} achievement).`, 'success');
+                }
+
+            } catch (err) {
+                console.error("Fetch error:", err);
+                useSampleFallbackData(`Error Supabase: ${err.message || 'Gagal menghubungkan ke database.'}`);
+            } finally {
+                showLoading(false);
+                if (refreshIcon) refreshIcon.classList.remove('fa-spin');
+                if (refreshIconMobile) refreshIconMobile.classList.remove('fa-spin');
+                renderWOList();
+            }
+        }
+
+        function refreshData() {
+            fetchSupabaseData();
+        }
+
+        function useSampleFallbackData(reason) {
+            isUsingFallbackData = true;
+            rawPlanData = [...samplePlanData];
+            rawAchievementData = [...sampleAchievementData];
+            setConnectionStatus('fallback', 'Mode Simulasi Sample Data');
+            if (reason) {
+                showToast(`${reason} Menggunakan data simulasi.`, 'info');
+            }
+            showLoading(false);
+            renderWOList();
+        }
+
+        function setConnectionStatus(type, label) {
+            const badge = document.getElementById('supabaseStatusBadge');
+            if (!badge) return;
+
+            if (type === 'connected') {
+                badge.className = "inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 animate-pulse"></span> ${label}`;
+            } else if (type === 'fallback') {
+                badge.className = "inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1"></span> ${label}`;
+            } else {
+                badge.className = "inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-medium bg-rose-500/20 text-rose-300 border border-rose-500/30";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400 mr-1"></span> ${label}`;
+            }
+        }
+
+        function getCombinedWOData() {
+            return rawPlanData.map(plan => {
+                const logs = rawAchievementData.filter(a => String(a.work_order).trim() === String(plan.work_order).trim());
+                const actual_qty = logs.reduce((sum, item) => sum + (Number(item.actual_qty) || 0), 0);
+                const target_qty = Number(plan.plan_qty) || 0;
+
+                let percentage = 0;
+                if (target_qty > 0) {
+                    percentage = (actual_qty / target_qty) * 100;
+                }
+
+                let statusGroup = 'BELUM';
+                if (percentage >= 100) {
+                    statusGroup = 'SELESAI';
+                } else if (percentage > 0) {
+                    statusGroup = 'PROSES';
+                } else if (logs.length > 0 && actual_qty === 0) {
+                    statusGroup = 'TIDAK_KELUAR';
+                }
+
+                return {
+                    ...plan,
+                    actual_qty,
+                    percentage,
+                    statusGroup,
+                    logs
+                };
+            });
+        }
+
+        // Render Dashboard UI
+        function renderWOList() {
+            const allCombined = getCombinedWOData();
+
+            // 1. Compute KPIs
+            const totalWO = allCombined.length;
+            const countBelum = allCombined.filter(item => item.statusGroup === 'BELUM').length;
+            const countProses = allCombined.filter(item => item.statusGroup === 'PROSES').length;
+            const countSelesai = allCombined.filter(item => item.statusGroup === 'SELESAI').length;
+
+            const totalPlanQty = allCombined.reduce((sum, i) => sum + Number(i.plan_qty || 0), 0);
+            const totalActualQty = allCombined.reduce((sum, i) => sum + Number(i.actual_qty || 0), 0);
+            const overallPercentage = totalPlanQty > 0 ? ((totalActualQty / totalPlanQty) * 100).toFixed(1) : 0;
+
+            document.getElementById('statTotalWo').innerText = totalWO;
+            document.getElementById('statBelumDimulai').innerText = countBelum;
+            document.getElementById('statDalamProses').innerText = countProses;
+            document.getElementById('statSelesai').innerText = countSelesai;
+            document.getElementById('statOverallEfficiency').innerText = `${overallPercentage}%`;
+            document.getElementById('statQtyDetail').innerText = `${totalActualQty.toLocaleString()} / ${totalPlanQty.toLocaleString()} Pcs`;
+
+            // 2. Apply Filters
+            let filtered = allCombined.filter(item => {
+                const matchStatus = (currentFilterStatus === 'ALL') || (item.statusGroup === currentFilterStatus);
+                const matchDate = !selectedDate || (item.tanggal_produksi === selectedDate);
+                
+                const matchCatatan = (currentFilterCatatan === 'ALL') || 
+                                    (currentFilterCatatan === 'active' && String(item.catatan_target || '').toLowerCase() !== 'inactive') ||
+                                    (currentFilterCatatan === 'inactive' && String(item.catatan_target || '').toLowerCase() === 'inactive');
+
+                const q = searchQuery.toLowerCase();
+                const matchSearch = !q || 
+                    String(item.work_order || '').toLowerCase().includes(q) ||
+                    String(item.nama_operator || '').toLowerCase().includes(q) ||
+                    String(item.bagian || '').toLowerCase().includes(q) ||
+                    String(item.nomor_mesin || '').toLowerCase().includes(q) ||
+                    String(item.tipe_lensa || '').toLowerCase().includes(q);
+
+                return matchStatus && matchDate && matchSearch && matchCatatan;
+            });
+
+            // 3. Apply Sorting
+            const sortBy = document.getElementById('sortBySelect').value;
+            filtered.sort((a, b) => {
+                if (sortBy === 'wo_asc') return String(a.work_order).localeCompare(String(b.work_order));
+                if (sortBy === 'percentage_desc') return b.percentage - a.percentage;
+                if (sortBy === 'percentage_asc') return a.percentage - b.percentage;
+                if (sortBy === 'plan_desc') return b.plan_qty - a.plan_qty;
+                if (sortBy === 'date_desc') return new Date(b.tanggal_produksi) - new Date(a.tanggal_produksi);
+                return 0;
+            });
+
+            document.getElementById('recordCountBadge').innerText = `${filtered.length} WO`;
+
+            // 4. Render Table & Mobile Cards
+            const tbody = document.getElementById('woTableBody');
+            const mobileContainer = document.getElementById('woMobileCardContainer');
+            const emptyState = document.getElementById('emptyState');
+            
+            tbody.innerHTML = '';
+            mobileContainer.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+
+                filtered.forEach(item => {
+                    let barColor = 'bg-rose-500';
+                    let badgeClass = 'bg-rose-100 text-rose-700 border-rose-200';
+                    let statusLabel = 'Belum Dimulai';
+
+                    if (item.statusGroup === 'TIDAK_KELUAR') {
+                        barColor = 'bg-slate-400';
+                        badgeClass = 'bg-purple-100 text-purple-800 border-purple-300';
+                        statusLabel = 'Tidak Keluar';
+                    } else if (item.percentage >= 100) {
+                        barColor = 'bg-emerald-500';
+                        badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+                        statusLabel = item.percentage > 100 ? 'Over Target' : 'Selesai';
+                    } else if (item.percentage > 0) {
+                        barColor = 'bg-amber-500';
+                        badgeClass = 'bg-amber-100 text-amber-800 border-amber-300';
+                        statusLabel = 'Dalam Proses';
+                    }
+                    const pctDisplay = item.percentage.toFixed(1);
+
+                    const isInactive = String(item.catatan_target || '').toLowerCase() === 'inactive';
+                    const catatanBadge = isInactive 
+                        ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-200 text-slate-600 ml-1.5" title="Status Target: Inactive"><i class="fa-solid fa-ban mr-1"></i>Inactive</span>`
+                        : `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-100 text-emerald-700 ml-1.5" title="Status Target: Active"><i class="fa-solid fa-check mr-1"></i>Active</span>`;
+
+                    // Render Desktop Row
+                    const tr = document.createElement('tr');
+                    tr.className = `hover:bg-slate-50 transition border-b border-slate-100 text-xs sm:text-sm ${isInactive ? 'opacity-60 bg-slate-50/50' : ''}`;
+                    tr.innerHTML = `
+                        <td class="px-4 py-3 font-semibold text-slate-800">
+                            <div class="flex items-center space-x-1">
+                                <span class="font-mono text-blue-600">${escapeHtml(item.work_order)}</span>
+                                ${catatanBadge}
+                            </div>
+                            <span class="text-[11px] font-normal text-slate-400"><i class="fa-regular fa-calendar text-[10px]"></i> ${item.tanggal_produksi || '-'}</span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="font-medium text-slate-800">${escapeHtml(item.nama_operator || '-')}</div>
+                            <div class="text-xs text-slate-500">${escapeHtml(item.bagian || '-')}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="text-xs font-semibold text-slate-700">${escapeHtml(item.nomor_mesin || '-')}</div>
+                            <div class="text-xs text-slate-500 truncate max-w-[140px]" title="${escapeHtml(item.tipe_lensa)}">${escapeHtml(item.tipe_lensa || '-')}</div>
+                        </td>
+                        <td class="px-4 py-3 text-center font-bold text-slate-700">
+                            ${Number(item.plan_qty || 0).toLocaleString()} Pcs
+                        </td>
+                        <td class="px-4 py-3 text-center font-bold ${item.actual_qty > 0 ? 'text-slate-900' : 'text-slate-400'}">
+                            ${Number(item.actual_qty || 0).toLocaleString()} Pcs
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center justify-between text-xs font-bold mb-1">
+                                <span class="text-slate-700">${pctDisplay}%</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                                <div class="h-full ${barColor} transition-all duration-500" style="width: ${Math.min(item.percentage, 100)}%"></div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}">
+                                ${statusLabel}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-right space-x-1">
+                            <button onclick="openModalDetail('${escapeHtml(item.work_order)}')" class="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs transition" title="Lihat History Siklus">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                            <button onclick="openModalAchievementWO('${escapeHtml(item.work_order)}')" class="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs transition" title="Input Realisasi Baru">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+
+                    // Render Mobile Card Component
+                    const card = document.createElement('div');
+                    card.className = `p-4 hover:bg-slate-50 transition space-y-3 ${isInactive ? 'opacity-60 bg-slate-50/50' : ''}`;
+                    card.innerHTML = `
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <div class="flex items-center space-x-1.5 flex-wrap">
+                                    <span class="font-mono text-xs font-bold text-blue-600">${escapeHtml(item.work_order)}</span>
+                                    ${catatanBadge}
+                                </div>
+                                <span class="text-[10px] text-slate-400"><i class="fa-regular fa-calendar"></i> ${item.tanggal_produksi || '-'}</span>
+                            </div>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badgeClass}">
+                                ${statusLabel}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <div><span class="text-slate-400">Operator:</span> <span class="font-medium text-slate-700 block">${escapeHtml(item.nama_operator || '-')}</span></div>
+                            <div><span class="text-slate-400">Bagian/Mesin:</span> <span class="font-medium text-slate-700 block">${escapeHtml(item.bagian || '-')} (${escapeHtml(item.nomor_mesin || '-')})</span></div>
+                        </div>
+                        <div class="bg-slate-50 p-2 rounded-lg border border-slate-100 flex items-center justify-between text-xs">
+                            <div>
+                                <span class="text-[10px] text-slate-400 block">Progress Qty:</span>
+                                <span class="font-bold text-slate-800">${item.actual_qty.toLocaleString()} / ${item.plan_qty.toLocaleString()} Pcs</span>
+                            </div>
+                            <span class="font-bold text-blue-600">${pctDisplay}%</span>
+                        </div>
+                        <div class="flex justify-end space-x-2 pt-1">
+                            <button onclick="openModalDetail('${escapeHtml(item.work_order)}')" class="px-2.5 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-medium flex items-center space-x-1">
+                                <i class="fa-solid fa-eye"></i> <span>Detail</span>
+                            </button>
+                            <button onclick="openModalAchievementWO('${escapeHtml(item.work_order)}')" class="px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-medium flex items-center space-x-1">
+                                <i class="fa-solid fa-plus"></i> <span>Realisasi</span>
+                            </button>
+                        </div>
+                    `;
+                    mobileContainer.appendChild(card);
+                });
+            }
+
+            populateWODropdown();
+            updateChartData(allCombined);
+        }
+
+        // Initialize Chart.js
+        function initChart() {
+            const ctx = document.getElementById('woChart').getContext('2d');
+            woChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['CG', 'SM', 'PO'],
+                    datasets: [
+                        {
+                            label: 'Total Plan Qty (Pcs)',
+                            data: [0, 0, 0],
+                            backgroundColor: 'rgba(148, 163, 184, 0.7)',
+                            borderColor: '#64748b',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Total Actual Qty (Pcs)',
+                            data: [0, 0, 0],
+                            backgroundColor: 'rgba(37, 99, 235, 0.85)',
+                            borderColor: '#1d4ed8',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { family: 'Inter', size: 10 } } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { family: 'Inter', size: 9 } } },
+                        x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10, weight: 'bold' } } }
+                    }
+                }
+            });
+        }
+
+        function updateChartData(data) {
+            if (!woChartInstance) return;
+
+            const summary = {
+                'CG': { plan: 0, actual: 0 },
+                'SM': { plan: 0, actual: 0 },
+                'PO': { plan: 0, actual: 0 }
+            };
+
+            data.forEach(item => {
+                const bagian = String(item.bagian || '').trim().toUpperCase();
+                if (summary[bagian]) {
+                    summary[bagian].plan += Number(item.plan_qty || 0);
+                    summary[bagian].actual += Number(item.actual_qty || 0);
+                }
+            });
+
+            woChartInstance.data.datasets[0].data = [
+                summary['CG'].plan,
+                summary['SM'].plan,
+                summary['PO'].plan
+            ];
+            woChartInstance.data.datasets[1].data = [
+                summary['CG'].actual,
+                summary['SM'].actual,
+                summary['PO'].actual
+            ];
+            woChartInstance.update();
+        }
+
+        function populateWODropdown() {
+            const select = document.getElementById('achWO');
+            if (!select) return;
+            select.innerHTML = '<option value="">-- Pilih Work Order --</option>';
+            rawPlanData.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.work_order;
+                opt.innerText = `${p.work_order} - ${p.nama_operator} (${p.bagian})`;
+                select.appendChild(opt);
+            });
+        }
+
+        function autoFillWOData(woNumber) {
+            const plan = rawPlanData.find(p => p.work_order === woNumber);
+            if (plan) {
+                document.getElementById('achOperator').value = plan.nama_operator || '';
+                document.getElementById('achMesinBagian').value = `${plan.nomor_mesin || ''} (${plan.bagian || ''})`;
+            } else {
+                document.getElementById('achOperator').value = '';
+                document.getElementById('achMesinBagian').value = '';
+            }
+        }
+
+        // Modal Handlers
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function setFilterCatatan(status) {
+            currentFilterCatatan = currentFilterCatatan === status ? 'ALL' : status;
+            
+            document.querySelectorAll('.status-catatan-btn').forEach(btn => {
+                btn.classList.remove('bg-purple-50', 'border-purple-500', 'text-purple-700');
+                btn.classList.add('border-slate-200', 'text-slate-600');
+            });
+            if (currentFilterCatatan !== 'ALL') {
+                const activeBtn = document.getElementById(`filterBtn${status.charAt(0).toUpperCase() + status.slice(1)}`);
+                if (activeBtn) {
+                    activeBtn.classList.add('bg-purple-50', 'border-purple-500', 'text-purple-700');
+                    activeBtn.classList.remove('border-slate-200', 'text-slate-600');
+                }
+            }
+            renderWOList();
+        }
+
+        function setFilterStatus(status) {
+            currentFilterStatus = status;
+            document.querySelectorAll('.status-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-50', 'border-blue-500', 'text-blue-700');
+                btn.classList.add('border-slate-200', 'text-slate-600');
+            });
+            const activeBtn = document.getElementById(`filterBtn${status}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-blue-50', 'border-blue-500', 'text-blue-700');
+                activeBtn.classList.remove('border-slate-200', 'text-slate-600');
+            }
+            renderWOList();
+        }
+
+        function handleSearch() {
+            searchQuery = document.getElementById('searchInput').value;
+            renderWOList();
+        }
+
+        function handleFilterDateChange() {
+            selectedDate = document.getElementById('filterDate').value;
+            renderWOList();
+        }
+
+        function resetFilters() {
+            currentFilterStatus = 'ALL';
+            currentFilterCatatan = 'ALL';
+            searchQuery = '';
+            selectedDate = '';
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterDate').value = '';
+            
+            document.querySelectorAll('.status-catatan-btn').forEach(btn => {
+                btn.classList.remove('bg-purple-50', 'border-purple-500', 'text-purple-700');
+                btn.classList.add('border-slate-200', 'text-slate-600');
+            });
+
+            setFilterStatus('ALL');
+        }
+
+        async function handleUpdateCatatanTarget(e) {
+            e.preventDefault();
+            const targetDate = document.getElementById('updateCatatanTanggal').value;
+            const newStatus = document.getElementById('updateCatatanStatus').value;
+
+            if (!targetDate) {
+                showToast('Pilih tanggal produksi terlebih dahulu!', 'error');
+                return;
+            }
+
+            const saveBtn = document.getElementById('btnSaveUpdateCatatan');
+            saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
+            saveBtn.disabled = true;
+
+            if (isUsingFallbackData || !supabaseClient) {
+                let countUpdated = 0;
+                rawPlanData.forEach(p => {
+                    if (p.tanggal_produksi === targetDate) {
+                        p.catatan_target = newStatus;
+                        countUpdated++;
+                    }
+                });
+                closeModal('modalUpdateCatatan');
+                renderWOList();
+                showToast(`[Simulasi] Berhasil mengupdate ${countUpdated} WO pada tanggal ${targetDate} menjadi "${newStatus}".`, 'success');
+                saveBtn.innerHTML = '<span>Update Supabase</span>';
+                saveBtn.disabled = false;
+                return;
+            }
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('plan_data')
+                    .update({ catatan_target: newStatus })
+                    .eq('tanggal_produksi', targetDate)
+                    .select();
+
+                if (error) throw error;
+
+                const updatedCount = data ? data.length : 0;
+                showToast(`Berhasil memperbarui catatan_target tanggal ${targetDate} menjadi "${newStatus}" (${updatedCount} WO diperbarui)!`, 'success');
+                closeModal('modalUpdateCatatan');
+                await fetchSupabaseData();
+            } catch (err) {
+                console.error("Update Catatan Target Error:", err);
+                showToast(`Gagal mengupdate: ${err.message || 'Error Supabase'}`, 'error');
+            } finally {
+                saveBtn.innerHTML = '<span>Update Supabase</span>';
+                saveBtn.disabled = false;
+            }
+        }
+
+        // SAVE NEW PLAN TO SUPABASE (plan_data)
+        async function handleSavePlan(e) {
+            e.preventDefault();
+            const wo = document.getElementById('planWO').value.trim();
+
+            if (rawPlanData.some(p => p.work_order.toLowerCase() === wo.toLowerCase())) {
+                showToast(`Work Order ${wo} sudah terdaftar!`, 'error');
+                return;
+            }
+
+            const payload = {
+                tanggal_produksi: document.getElementById('planTanggal').value,
+                work_order: wo,
+                nama_operator: document.getElementById('planOperator').value.trim(),
+                bagian: document.getElementById('planBagian').value,
+                nomor_mesin: document.getElementById('planMesin').value.trim(),
+                tipe_lensa: document.getElementById('planTipeLensa').value.trim(),
+                plan_qty: Number(document.getElementById('planQty').value),
+                catatan_target: document.getElementById('planCatatan').value.trim()
+            };
+
+            const saveBtn = document.getElementById('btnSavePlan');
+            saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+            saveBtn.disabled = true;
+
+            if (isUsingFallbackData || !supabaseClient) {
+                payload.id = Date.now();
+                rawPlanData.unshift(payload);
+                closeModal('modalPlan');
+                document.getElementById('formPlan').reset();
+                renderWOList();
+                showToast(`[Simulasi] Plan WO ${wo} berhasil disimpan lokal.`, 'success');
+                saveBtn.innerHTML = '<span>Simpan ke Supabase</span>';
+                saveBtn.disabled = false;
+                return;
+            }
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('plan_data')
+                    .insert([payload])
+                    .select();
+
+                if (error) throw error;
+
+                showToast(`Target Plan WO ${wo} berhasil ditambahkan ke Supabase!`, 'success');
+                closeModal('modalPlan');
+                document.getElementById('formPlan').reset();
+                await fetchSupabaseData();
+            } catch (err) {
+                console.error("Save Plan Error:", err);
+                showToast(`Gagal menyimpan: ${err.message || 'Error Supabase'}`, 'error');
+            } finally {
+                saveBtn.innerHTML = '<span>Simpan ke Supabase</span>';
+                saveBtn.disabled = false;
+            }
+        }
+
+        // SAVE NEW ACHIEVEMENT TO SUPABASE (achievement_data)
+        async function handleSaveAchievement(e) {
+            e.preventDefault();
+            const wo = document.getElementById('achWO').value;
+            const plan = rawPlanData.find(p => p.work_order === wo);
+
+            if (!plan) {
+                showToast('Pilih Work Order yang valid!', 'error');
+                return;
+            }
+
+            const rawQtyInput = document.getElementById('achQty').value;
+            const parsedQty = Number(rawQtyInput);
+
+            if (rawQtyInput === '' || isNaN(parsedQty) || parsedQty < 0) {
+                showToast('Actual Qty harus bernilai angka non-negatif (≥ 0)!', 'error');
+                return;
+            }
+
+            const payload = {
+                work_order: wo,
+                nama_operator: plan.nama_operator,
+                bagian: plan.bagian,
+                nomor_mesin: plan.nomor_mesin,
+                tipe_lensa: plan.tipe_lensa,
+                siklus: document.getElementById('achSiklus').value,
+                actual_qty: parsedQty,
+                catatan_scrap: document.getElementById('achScrap').value.trim() || 'Nihil',
+                catatan_kendala: document.getElementById('achKendala').value.trim() || 'Tidak ada'
+            };
+
+            const saveBtn = document.getElementById('btnSaveAch');
+            saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+            saveBtn.disabled = true;
+
+            if (isUsingFallbackData || !supabaseClient) {
+                payload.id = Date.now();
+                payload.timestamp = new Date().toISOString().replace('T', ' ').substring(0, 16);
+                rawAchievementData.unshift(payload);
+                closeModal('modalAchievement');
+                document.getElementById('formAchievement').reset();
+                renderWOList();
+                showToast(`[Simulasi] Hasil siklus ${wo} (${parsedQty} Pcs) disimpan lokal.`, 'success');
+                saveBtn.innerHTML = '<span>Simpan Hasil Siklus</span>';
+                saveBtn.disabled = false;
+                return;
+            }
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('achievement_data')
+                    .insert([payload])
+                    .select();
+
+                if (error) throw error;
+
+                showToast(`Achievement (${parsedQty} Pcs) untuk ${wo} berhasil disimpan ke Supabase!`, 'success');
+                closeModal('modalAchievement');
+                document.getElementById('formAchievement').reset();
+                await fetchSupabaseData();
+
+                if (selectedWOForDetail === wo) {
+                    openModalDetail(wo);
+                }
+            } catch (err) {
+                console.error("Save Achievement Error:", err);
+                showToast(`Gagal menyimpan: ${err.message || 'Error Supabase'}`, 'error');
+            } finally {
+                saveBtn.innerHTML = '<span>Simpan Hasil Siklus</span>';
+                saveBtn.disabled = false;
+            }
+        }
+
+        function openModalAchievementWO(woNumber) {
+            openModal('modalAchievement');
+            document.getElementById('achWO').value = woNumber;
+            autoFillWOData(woNumber);
+        }
+
+        function openModalForSpecificWO() {
+            if (selectedWOForDetail) {
+                openModalAchievementWO(selectedWOForDetail);
+            }
+        }
+
+        function openModalDetail(woNumber) {
+            selectedWOForDetail = woNumber;
+            const allCombined = getCombinedWOData();
+            const woData = allCombined.find(item => item.work_order === woNumber);
+
+            if (!woData) return;
+
+            document.getElementById('detailWOBadge').innerText = woData.work_order;
+            document.getElementById('detailWOTitle').innerText = `WO ${woData.work_order}`;
+            document.getElementById('detailOperator').innerText = woData.nama_operator || '-';
+            document.getElementById('detailBagian').innerText = woData.bagian || '-';
+            document.getElementById('detailMesin').innerText = woData.nomor_mesin || '-';
+            document.getElementById('detailTipeLensa').innerText = woData.tipe_lensa || '-';
+
+            document.getElementById('detailProgressText').innerText = `${woData.actual_qty.toLocaleString()} / ${woData.plan_qty.toLocaleString()} Pcs (${woData.percentage.toFixed(1)}%)`;
+            document.getElementById('detailProgressBar').style.width = `${Math.min(woData.percentage, 100)}%`;
+
+            const logsBody = document.getElementById('detailLogsBody');
+            logsBody.innerHTML = '';
+
+            if (!woData.logs || woData.logs.length === 0) {
+                logsBody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400 italic">Belum ada catatan achievement/siklus untuk WO ini.</td></tr>`;
+            } else {
+                woData.logs.forEach(log => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'border-b border-slate-100 hover:bg-slate-50';
+                    
+                    const timeStr = log.timestamp ? String(log.timestamp).replace('T', ' ').substring(0, 16) : '-';
+                    const qtyVal = Number(log.actual_qty || 0);
+
+                    tr.innerHTML = `
+                        <td class="p-2.5 font-mono text-slate-500 whitespace-nowrap">${timeStr}</td>
+                        <td class="p-2.5 font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(log.siklus || '-')}</td>
+                        <td class="p-2.5 text-center font-bold ${qtyVal > 0 ? 'text-emerald-600' : 'text-slate-400'} whitespace-nowrap">+${qtyVal} Pcs</td>
+                        <td class="p-2.5 text-slate-600 min-w-[120px]">${escapeHtml(log.catatan_scrap || '-')}</td>
+                        <td class="p-2.5 text-slate-600 min-w-[120px]">${escapeHtml(log.catatan_kendala || '-')}</td>
+                    `;
+                    logsBody.appendChild(tr);
+                });
+            }
+
+            openModal('modalDetail');
+        }
+
+        // Toast Messages
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toastNotification');
+            const icon = document.getElementById('toastIcon');
+            const text = document.getElementById('toastMessage');
+
+            text.innerText = msg;
+            toast.className = `transition-all duration-300 p-3 sm:p-4 rounded-xl border flex items-center justify-between shadow-sm animate-fade-in ${
+                type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 
+                type === 'error' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-blue-50 border-blue-200 text-blue-800'
+            }`;
+            
+            icon.className = type === 'success' ? 'fa-solid fa-circle-check text-emerald-600' : 
+                             type === 'error' ? 'fa-solid fa-circle-exclamation text-rose-600' : 'fa-solid fa-circle-info text-blue-600';
+
+            toast.classList.remove('hidden');
+            setTimeout(() => { closeToast(); }, 4500);
+        }
+
+        function closeToast() {
+            document.getElementById('toastNotification').classList.add('hidden');
+        }
+
+        function showLoading(state) {
+            const el = document.getElementById('loadingState');
+            if (!el) return;
+            if (state) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+        }
+
+        // Export Combined Monitoring Data to CSV
+        function exportToCSV() {
+            const data = getCombinedWOData();
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Tanggal,Work Order,Operator,Bagian,Mesin,Tipe Lensa,Target Plan Qty,Actual Qty,Persentase,Status\n";
+
+            data.forEach(row => {
+                const line = [
+                    `"${row.tanggal_produksi || ''}"`,
+                    `"${row.work_order || ''}"`,
+                    `"${row.nama_operator || ''}"`,
+                    `"${row.bagian || ''}"`,
+                    `"${row.nomor_mesin || ''}"`,
+                    `"${row.tipe_lensa || ''}"`,
+                    row.plan_qty || 0,
+                    row.actual_qty || 0,
+                    `"${row.percentage.toFixed(2)}%"`,
+                    `"${row.statusGroup}"`
+                ].join(",");
+                csvContent += line + "\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `WO_Supabase_Monitoring_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Laporan CSV Monitoring berhasil diunduh!', 'success');
+        }
+
+        // --- FUNGSI DOWNLOAD DIRECT TABEL SUPABASE (plan_data & achievement_data) ---
+        async function downloadTableDirect(tableName) {
+            showToast(`Mengambil seluruh data dari ${tableName}...`, 'info');
+
+            let dataToExport = [];
+
+            if (!isUsingFallbackData && supabaseClient) {
+                try {
+                    dataToExport = await fetchAllRows(tableName);
+                } catch (err) {
+                    console.error("Gagal mendownload tabel dari Supabase:", err);
+                    showToast(`Gagal: ${err.message}`, 'error');
+                    return;
+                }
+            } else {
+                dataToExport = tableName === 'plan_data' ? rawPlanData : rawAchievementData;
+            }
+
+            if (!dataToExport || dataToExport.length === 0) {
+                showToast(`Tabel ${tableName} kosong!`, 'error');
+                return;
+            }
+
+            const csvContent = convertJSONToCSV(dataToExport);
+            triggerCSVDownload(csvContent, `${tableName}.csv`);
+            showToast(`Berhasil mendownload ${dataToExport.length} record dari ${tableName}.csv!`, 'success');
+        }
+
+        function convertJSONToCSV(objArray) {
+            const array = typeof objArray !== 'object' ? JSON.parse(objArray) : objArray;
+            if (!array || array.length === 0) return '';
+
+            // Kumpulkan semua unique keys dari seluruh baris agar kolom tidak terlewat
+            const headerSet = new Set();
+            array.forEach(row => {
+                if (row && typeof row === 'object') {
+                    Object.keys(row).forEach(key => headerSet.add(key));
+                }
+            });
+            const headers = Array.from(headerSet);
+
+            let str = headers.join(',') + '\r\n';
+
+            for (let i = 0; i < array.length; i++) {
+                let line = '';
+                for (let index = 0; index < headers.length; index++) {
+                    const head = headers[index];
+                    if (line !== '') line += ',';
+
+                    let value = array[i][head];
+                    if (value === null || value === undefined) {
+                        value = '';
+                    } else {
+                        value = '"' + String(value).replace(/"/g, '""') + '"';
+                    }
+                    line += value;
+                }
+                str += line + '\r\n';
+            }
+            return str;
+        }
+
+        function triggerCSVDownload(csvContent, fileName) {
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            
+            if (navigator.msSaveBlob) {
+                navigator.msSaveBlob(blob, fileName);
+            } else {
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', fileName);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        }
+
+        // Security Helper
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
 </body>
 </html>
