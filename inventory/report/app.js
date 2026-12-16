@@ -223,9 +223,10 @@ function recalculateAndRender() {
         return false;
       }
       if (keyword) {
+        const idMatch = (item.id_barang || "").toLowerCase().includes(keyword);
         const codeMatch = (item.item_code || "").toLowerCase().includes(keyword);
         const nameMatch = (item.nama_barang || "").toLowerCase().includes(keyword);
-        if (!codeMatch && !nameMatch) return false;
+        if (!idMatch && !codeMatch && !nameMatch) return false;
       }
       return true;
     })
@@ -372,7 +373,7 @@ function openDetailModal(idBarang, jenisMutasi) {
   dom.modalBadge.textContent = isPemasukan ? "DETAIL PEMASUKAN" : "DETAIL PENGELUARAN";
   dom.modalBadge.className = `modal-type-badge ${isPemasukan ? "badge-in" : "badge-out"}`;
   dom.modalTitle.textContent = item.nama_barang;
-  dom.modalSubtitle.textContent = `${item.item_code} • Periode ${formatTanggalIndo(state.filter.startDate)} s/d ${formatTanggalIndo(state.filter.endDate)}`;
+  dom.modalSubtitle.textContent = `${item.item_code} (${item.id_barang}) • Periode ${formatTanggalIndo(state.filter.startDate)} s/d ${formatTanggalIndo(state.filter.endDate)}`;
   dom.modalTotalQty.textContent = formatQty(totalQty);
   dom.modalUnitLabel.textContent = item.satuan;
 
@@ -425,6 +426,7 @@ function downloadFilteredExcel() {
     [],
     [
       "No.",
+      "ID Barang",
       "Item Code",
       "Nama Barang",
       "Jenis Barang",
@@ -439,6 +441,7 @@ function downloadFilteredExcel() {
   state.filteredLedger.forEach((item, idx) => {
     sheetRows.push([
       idx + 1,
+      item.id_barang,
       item.item_code,
       item.nama_barang,
       item.jenis_barang || "-",
@@ -454,6 +457,7 @@ function downloadFilteredExcel() {
 
   worksheet["!cols"] = [
     { wch: 6 },
+    { wch: 18 },
     { wch: 18 },
     { wch: 36 },
     { wch: 20 },
