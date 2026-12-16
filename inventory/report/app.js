@@ -51,17 +51,13 @@ const dom = {
 // 1. UTILITAS TANGGAL & FORMAT ANGKA
 // ==========================================
 
-/**
- * Mengembalikan tanggal hari ini sesuai zona waktu lokal browser (WIB)
- * dalam format YYYY-MM-DD serta tanggal 1 & EOM bulan berjalan.
- */
 function getDefaultMonthRange() {
   const now = new Date();
   const year = now.getFullYear();
-  const month = now.getMonth(); // 0-indexed
+  const month = now.getMonth();
 
   const firstDay = new Date(year, month, 1);
-  const lastDay = new Date(year, month + 1, 0); // Hari ke-0 bulan depan = EOM bulan ini
+  const lastDay = new Date(year, month + 1, 0);
 
   const toYMD = (d) => {
     const y = d.getFullYear();
@@ -76,19 +72,12 @@ function getDefaultMonthRange() {
   };
 }
 
-/**
- * Konversi string YYYY-MM-DD ke batas awal & akhir hari dalam WIB (+07:00)
- */
 function getWIBTimestampBounds(startDateStr, endDateStr) {
   const startMs = new Date(`${startDateStr}T00:00:00+07:00`).getTime();
   const endMs = new Date(`${endDateStr}T23:59:59.999+07:00`).getTime();
   return { startMs, endMs };
 }
 
-/**
- * Format angka numeric(15,4): menghilangkan desimal .0000 jika bilangan bulat,
- * namun tetap menampilkan hingga 4 desimal jika ada pecahan.
- */
 function formatQty(value) {
   const num = Math.round((Number(value) || 0) * 10000) / 10000;
   return num.toLocaleString("id-ID", {
@@ -215,7 +204,6 @@ function recalculateAndRender() {
   const { startMs, endMs } = getWIBTimestampBounds(startDate, endDate);
   const keyword = search.trim().toLowerCase();
 
-  // Kelompokkan transaksi per id_barang dalam satu kali iterasi O(N)
   const txByBarang = new Map();
   for (const tx of state.allTransactions) {
     if (!txByBarang.has(tx.id_barang)) {
@@ -228,7 +216,6 @@ function recalculateAndRender() {
   let sumOutAll = 0;
   let activeMutasiCount = 0;
 
-  // Filter master_barang dan hitung mutasi tiap item
   const computedRows = state.masterBarang
     .filter((item) => {
       const itemJenis = (item.jenis_barang || "").trim().toUpperCase();
@@ -253,14 +240,12 @@ function recalculateAndRender() {
 
       for (const tx of itemTxs) {
         if (tx._tsMs < startMs) {
-          // Transaksi sebelum periode filter -> masuk ke Saldo Awal
           if (tx.jenis_mutasi === "pemasukan") {
             saldoAwal += tx._qtyNum;
           } else if (tx.jenis_mutasi === "pengeluaran") {
             saldoAwal -= tx._qtyNum;
           }
         } else if (tx._tsMs >= startMs && tx._tsMs <= endMs) {
-          // Transaksi dalam periode filter
           if (tx.jenis_mutasi === "pemasukan") {
             pemasukan += tx._qtyNum;
             listIn.push(tx);
@@ -271,17 +256,10 @@ function recalculateAndRender() {
         }
       }
 
-      // Pembulatan presisi 4 desimal
       saldoAwal = Math.round(saldoAwal * 10000) / 10000;
       pemasukan = Math.round(pemasukan * 10000) / 10000;
       pengeluaran = Math.round(pengeluaran * 10000) / 10000;
       const saldoAkhir = Math.round((saldoAwal + pemasukan - pengeluaran) * 10000) / 10000;
-
-      sumInAll += pemasukan;
-      sumOutAll += pengeluaran;
-      if (pemasukan > 0 || pengeluaran > 0) {
-        activeMutasiCount++;
-      }
 
       return {
         ...item,
@@ -292,11 +270,26 @@ function recalculateAndRender() {
         listIn,
         listOut
       };
-    });
+    })
+    // Sembunyikan barang yang Saldo Awal, Pemasukan, Pengeluaran, dan Saldo Akhir-nya semuanya 0
+    .filter(
+      (row) =>
+        row.saldoAwal !== 0 ||
+        row.pemasukan !== 0 ||
+        row.pengeluaran !== 0 ||
+        row.saldoAkhir !== 0
+    );
+
+  for (const row of computedRows) {
+    sumInAll += row.pemasukan;
+    sumOutAll += row.pengeluaran;
+    if (row.pemasukan > 0 || row.pengeluaran > 0) {
+      activeMutasiCount++;
+    }
+  }
 
   state.filteredLedger = computedRows;
 
-  // Update Info Periode & Summary KPI
   const jenisLabel = jenisBarang === "ALL" ? "Semua Jenis Barang" : jenisBarang;
   dom.activePeriodInfo.innerHTML = `Periode Aktif: <strong>${formatTanggalIndo(startDate)} s/d ${formatTanggalIndo(endDate)}</strong> &bull; Kategori: <strong>${escapeHTML(jenisLabel)}</strong>`;
 
@@ -323,7 +316,7 @@ function renderTableRows(rows) {
     dom.tableBody.innerHTML = `
       <tr>
         <td colspan="9" class="table-empty-state">
-          Tidak ada data barang yang sesuai dengan filter saat ini.
+          Tidak ada barang dengan saldo atau mutasi aktif pada filter saat ini.
         </td>
       </tr>`;
     return;
@@ -374,7 +367,6 @@ function openDetailModal(idBarang, jenisMutasi) {
   const txList = isPemasukan ? item.listIn : item.listOut;
   const totalQty = isPemasukan ? item.pemasukan : item.pengeluaran;
 
-  // Urutkan transaksi dari terlama ke terbaru di dalam modal
   const sortedTx = [...txList].sort((a, b) => a._tsMs - b._tsMs);
 
   dom.modalBadge.textContent = isPemasukan ? "DETAIL PEMASUKAN" : "DETAIL PENGELUARAN";
@@ -424,7 +416,6 @@ function downloadFilteredExcel() {
   const jenisLabel = jenisBarang === "ALL" ? "SEMUA_JENIS" : jenisBarang.replace(/\s+/g, "_");
   const fileName = `NOWI_Inventory_Ledger_${jenisLabel}_${startDate}_sd_${endDate}.xlsx`;
 
-  // Header metadata laporan
   const sheetRows = [
     ["PT. NAGATA OPTO WORKS INDONESIA"],
     ["LAPORAN MUTASI PERSEDIAAN (NOWI INVENTORY LEDGER)"],
@@ -445,7 +436,6 @@ function downloadFilteredExcel() {
     ]
   ];
 
-  // Baris data sesuai filter aktif
   state.filteredLedger.forEach((item, idx) => {
     sheetRows.push([
       idx + 1,
@@ -462,17 +452,16 @@ function downloadFilteredExcel() {
 
   const worksheet = XLSX.utils.aoa_to_sheet(sheetRows);
 
-  // Atur lebar kolom agar rapi saat dibuka di Excel
   worksheet["!cols"] = [
-    { wch: 6 },  // No
-    { wch: 18 }, // Item Code
-    { wch: 36 }, // Nama Barang
-    { wch: 20 }, // Jenis Barang
-    { wch: 10 }, // Satuan
-    { wch: 15 }, // Saldo Awal
-    { wch: 15 }, // Pemasukan
-    { wch: 15 }, // Pengeluaran
-    { wch: 15 }  // Saldo Akhir
+    { wch: 6 },
+    { wch: 18 },
+    { wch: 36 },
+    { wch: 20 },
+    { wch: 10 },
+    { wch: 15 },
+    { wch: 15 },
+    { wch: 15 },
+    { wch: 15 }
   ];
 
   const workbook = XLSX.utils.book_new();
@@ -523,14 +512,12 @@ function resetToDefaultFilter() {
 }
 
 function initApp() {
-  // Set default tanggal 1 s/d EOM bulan berjalan
   const def = getDefaultMonthRange();
   dom.startDate.value = def.start;
   dom.endDate.value = def.end;
   state.filter.startDate = def.start;
   state.filter.endDate = def.end;
 
-  // Event Filter
   dom.btnApply.addEventListener("click", applyFilterFromInputs);
   dom.btnReset.addEventListener("click", resetToDefaultFilter);
   dom.jenisBarang.addEventListener("change", applyFilterFromInputs);
@@ -539,11 +526,9 @@ function initApp() {
     recalculateAndRender();
   });
 
-  // Event Refresh & Download
   dom.btnRefresh.addEventListener("click", loadDatabaseData);
   dom.btnDownload.addEventListener("click", downloadFilteredExcel);
 
-  // Event Delegasi Klik Angka Pemasukan/Pengeluaran di Tabel
   dom.tableBody.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-action='drill']");
     if (!btn) return;
@@ -552,7 +537,6 @@ function initApp() {
     openDetailModal(idBarang, jenisMutasi);
   });
 
-  // Event Tutup Modal
   dom.btnCloseModalTop.addEventListener("click", closeDetailModal);
   dom.btnCloseModalBottom.addEventListener("click", closeDetailModal);
   dom.modal.addEventListener("click", (e) => {
@@ -564,7 +548,6 @@ function initApp() {
     }
   });
 
-  // Muat data pertama kali
   loadDatabaseData();
 }
 
