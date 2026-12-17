@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Superuser Panel — NOWI Manufacturing System</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="./superuser.css" />
+</head>
+<body>
+  <!-- Sticky Topbar Putih Senada Launcher -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img
+          src="../assets/images/logo.png"
+          alt="Logo NOWI Manufacturing System"
+          class="brand-logo-img"
+        />
+        <div class="brand-meta">
+          <span class="brand-tag">Superuser Console</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="wibClock" class="clock-badge">--:--:-- WIB</div>
+        <a id="backPortalBtn" href="../" class="btn-secondary">Kembali ke Portal</a>
+        <div id="userBadge" class="user-badge hidden">
+          <span id="userName">Memuat...</span>
+          <span id="userRole" class="role-pill">SUPERUSER</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Alert / Notification Banner -->
+    <section id="alertBox" class="alert-box hidden"></section>
+    <section id="toastBox" class="toast-box hidden"></section>
+
+    <!-- Superuser Workspace -->
+    <div id="superuserWorkspace" class="hidden">
+      <!-- Ringkasan Statistik -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Total Token User</span>
+          <strong id="statTotalTokens" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Token Aktif</span>
+          <strong id="statActiveTokens" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Modul</span>
+          <strong id="statTotalModules" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Modul Aktif</span>
+          <strong id="statActiveModules" class="stat-value">0</strong>
+        </div>
+      </section>
+
+      <!-- Tab Utama -->
+      <nav class="su-tabs">
+        <button type="button" class="su-tab-btn active" data-tab="users">
+          Manajemen User &amp; Token
+        </button>
+        <button type="button" class="su-tab-btn" data-tab="modules">
+          Manajemen Modul
+        </button>
+      </nav>
+
+      <!-- =================================================================== -->
+      <!-- TAB 1: MANAJEMEN USER & TOKEN                                       -->
+      <!-- =================================================================== -->
+      <section id="tabUsers" class="su-panel">
+        <div class="su-grid">
+          <!-- Form Tambah / Edit Token -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2 id="tokenFormTitle" class="panel-title">Buat Token User Baru</h2>
+              <button type="button" id="resetTokenFormBtn" class="btn-link">Reset Form</button>
+            </div>
+
+            <form id="tokenForm" class="su-form">
+              <input type="hidden" id="tokenId" />
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="tokenCode">Kode Token *</label>
+                  <div class="input-with-btn">
+                    <input
+                      type="text"
+                      id="tokenCode"
+                      required
+                      placeholder="Contoh: NOWI-PROD-01"
+                    />
+                    <button type="button" id="genTokenBtn" class="btn-outline">Acak</button>
+                  </div>
+                  <!-- Tombol khusus saat mode Edit untuk buka kunci token -->
+                  <button type="button" id="unlockTokenBtn" class="btn-warn-link hidden">
+                    Ganti Token (jika bocor/tersebar)
+                  </button>
+                  <small id="tokenHint" class="field-hint">
+                    Token dibuat sekali dan akan dikunci saat mode edit.
+                  </small>
+                </div>
+
+                <div class="form-group">
+                  <label for="tokenRole">Role *</label>
+                  <select id="tokenRole">
+                    <option value="report">report</option>
+                    <option value="observer">observer</option>
+                    <option value="superuser">superuser</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="tokenUserName">Nama User *</label>
+                  <input
+                    type="text"
+                    id="tokenUserName"
+                    required
+                    placeholder="Contoh: Budi Santoso"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="tokenDept">Departemen / Bagian *</label>
+                  <input
+                    type="text"
+                    id="tokenDept"
+                    required
+                    placeholder="Contoh: Production / Optical"
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Hak Akses Modul</label>
+                <div class="check-all-row">
+                  <label class="checkbox-inline">
+                    <input type="checkbox" id="allModulesCheckbox" />
+                    <span>Akses Semua Modul (*)</span>
+                  </label>
+                </div>
+                <div id="tokenModuleChecks" class="module-checkbox-grid"></div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="tokenExpires">Tanggal Kedaluwarsa (Opsional)</label>
+                  <input type="datetime-local" id="tokenExpires" />
+                </div>
+
+                <div class="form-group checkbox-align">
+                  <label class="checkbox-inline">
+                    <input type="checkbox" id="tokenIsActive" checked />
+                    <span>Token Aktif</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="tokenNotes">Catatan</label>
+                <input
+                  type="text"
+                  id="tokenNotes"
+                  placeholder="Keterangan tambahan (opsional)"
+                />
+              </div>
+
+              <button type="submit" id="saveTokenBtn" class="btn-primary">
+                Simpan Token User
+              </button>
+            </form>
+          </div>
+
+          <!-- Daftar Token User -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2 class="panel-title">Daftar Token Terdaftar</h2>
+              <input
+                type="search"
+                id="searchTokenInput"
+                class="search-input compact"
+                placeholder="Cari nama, token, dept..."
+              />
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>User &amp; Dept</th>
+                    <th>Token &amp; Link</th>
+                    <th>Role</th>
+                    <th>Modul</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tokenTableBody">
+                  <tr><td colspan="6" class="empty-cell">Memuat data token...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 2: MANAJEMEN MODUL                                              -->
+      <!-- =================================================================== -->
+      <section id="tabModules" class="su-panel hidden">
+        <div class="su-grid">
+          <!-- Form Tambah / Edit Modul -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2 id="moduleFormTitle" class="panel-title">Tambah / Edit Modul</h2>
+              <button type="button" id="resetModuleFormBtn" class="btn-link">Reset Form</button>
+            </div>
+
+            <form id="moduleForm" class="su-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="modId">ID Modul (unik, huruf kecil) *</label>
+                  <input
+                    type="text"
+                    id="modId"
+                    required
+                    placeholder="Contoh: qc_pareto"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="modIcon">Kode / Ikon Singkat (1-3 huruf)</label>
+                  <input
+                    type="text"
+                    id="modIcon"
+                    maxlength="4"
+                    placeholder="Contoh: QC"
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="modName">Nama Modul *</label>
+                <input
+                  type="text"
+                  id="modName"
+                  required
+                  placeholder="Contoh: Daily Quality Bulletin"
+                />
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="modCategory">Kategori *</label>
+                  <input
+                    type="text"
+                    id="modCategory"
+                    required
+                    placeholder="Contoh: Produksi & Laporan"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="modOrder">Urutan Tampil</label>
+                  <input
+                    type="number"
+                    id="modOrder"
+                    min="1"
+                    value="1"
+                  />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="modPath">Path Subfolder *</label>
+                  <input
+                    type="text"
+                    id="modPath"
+                    required
+                    placeholder="Contoh: ./quality/report/"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="modStatus">Status Modul</label>
+                  <select id="modStatus">
+                    <option value="active">active</option>
+                    <option value="maintenance">maintenance</option>
+                    <option value="inactive">inactive</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="modDesc">Deskripsi Singkat</label>
+                <textarea
+                  id="modDesc"
+                  rows="3"
+                  placeholder="Jelaskan fungsi utama modul ini..."
+                ></textarea>
+              </div>
+
+              <button type="submit" id="saveModuleBtn" class="btn-primary">
+                Simpan Modul
+              </button>
+            </form>
+          </div>
+
+          <!-- Daftar Modul -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2 class="panel-title">Daftar Modul di NMS</h2>
+              <button type="button" id="refreshModulesBtn" class="btn-outline">Refresh</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Urutan</th>
+                    <th>Modul</th>
+                    <th>Kategori</th>
+                    <th>Path</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="moduleTableBody">
+                  <tr><td colspan="6" class="empty-cell">Memuat data modul...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>&copy; 2026 PT Nagata Opto Works Indonesia &bull; NOWI Manufacturing System</p>
+  </footer>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script src="./superuser.js"></script>
+</body>
+</html>
