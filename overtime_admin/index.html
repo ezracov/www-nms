@@ -18,6 +18,8 @@
   </header>
 
   <main class="container">
+    <div class="status-banner" id="errorBanner"></div>
+
     <section class="card">
       <div class="controls-row">
         <div class="field">
@@ -27,8 +29,8 @@
         <div class="field">
           <label for="statusFilter">Filter Status</label>
           <select id="statusFilter">
-            <option value="all">Semua</option>
-            <option value="red" selected>Belum Terkoreksi (Merah)</option>
+            <option value="all" selected>Semua</option>
+            <option value="red">Belum Terkoreksi (Merah)</option>
             <option value="green">OK / Sama (Hijau)</option>
             <option value="normal">Normal</option>
           </select>
@@ -37,6 +39,7 @@
           <label for="searchInput">Cari Nama / NIK</label>
           <input type="text" id="searchInput" placeholder="Ketik nama atau emp_id..." />
         </div>
+        <button class="btn btn-outline" id="btnReload">Muat Ulang</button>
         <button class="btn btn-green" id="btnOpenCorr">Buka Koreksi (YES)</button>
         <button class="btn btn-outline" id="btnCloseCorr">Tutup Koreksi (NO)</button>
         <button class="btn btn-navy" id="btnDownloadCsv">Download CSV</button>
@@ -58,7 +61,9 @@
             <th>Aksi</th>
           </tr>
         </thead>
-        <tbody id="adminTbody"></tbody>
+        <tbody id="adminTbody">
+          <tr><td colspan="9" style="text-align:center;color:#64748b;">Memuat periode &amp; data...</td></tr>
+        </tbody>
       </table>
     </section>
   </main>
