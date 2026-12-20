@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOWI Overtime Recap</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-wrap">
+        <img src="logo.png" alt="NOWI Optics Logo" class="brand-logo" />
+        <span class="module-badge">OVERTIME RECAP</span>
+      </div>
+      <div class="emp-meta" id="empMeta">Memverifikasi token...</div>
+    </div>
+  </header>
+
+  <main class="container" id="appRoot">
+    <section class="card">
+      <div class="controls-row">
+        <div class="field">
+          <label for="periodSelect">Periode Lembur (21 - 20)</label>
+          <select id="periodSelect"></select>
+        </div>
+        <button class="btn btn-navy" id="btnReload">Muat Ulang</button>
+      </div>
+    </section>
+
+    <section class="kpi-grid" style="margin-bottom:16px;">
+      <div class="kpi"><div class="k-label">Total Hari OT</div><div class="k-val" id="kpiDays">0</div></div>
+      <div class="kpi"><div class="k-label">Actual Hour</div><div class="k-val" id="kpiActual">0.00</div></div>
+      <div class="kpi"><div class="k-label">Index Hour</div><div class="k-val" id="kpiIndex">0.00</div></div>
+      <div class="kpi"><div class="k-label">Belum Terkoreksi</div><div class="k-val" id="kpiPending" style="color:#b91c1c;">0</div></div>
+    </section>
+
+    <section class="ot-list" id="otList"></section>
+  </main>
+
+  <div class="modal-backdrop" id="corrModal">
+    <div class="modal">
+      <h3>Koreksi Lembur — <span id="modalDate"></span></h3>
+      <form id="corrForm">
+        <input type="hidden" id="modalTxId" />
+        <div class="modal-grid">
+          <div class="field">
+            <label>OT From</label>
+            <input type="time" id="corrFrom" required />
+          </div>
+          <div class="field">
+            <label>OT To</label>
+            <input type="time" id="corrTo" required />
+          </div>
+          <div class="field">
+            <label>Actual Hour</label>
+            <input type="number" step="0.01" min="0" id="corrActual" required />
+          </div>
+          <div class="field">
+            <label>Index Hour</label>
+            <input type="number" step="0.01" min="0" id="corrIndex" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="btnCancelModal">Batal</button>
+          <button type="submit" class="btn btn-navy">Simpan Koreksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

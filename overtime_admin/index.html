@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOWI Overtime Recap — Superuser Approval</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-wrap">
+        <img src="logo.png" alt="NOWI Optics Logo" class="brand-logo" />
+        <span class="module-badge">SUPERUSER APPROVAL</span>
+      </div>
+      <div class="emp-meta" id="adminMeta">Mode Superuser</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="controls-row">
+        <div class="field">
+          <label for="adminPeriod">Periode Lembur (21 - 20)</label>
+          <select id="adminPeriod"></select>
+        </div>
+        <div class="field">
+          <label for="statusFilter">Filter Status</label>
+          <select id="statusFilter">
+            <option value="all">Semua</option>
+            <option value="red" selected>Belum Terkoreksi (Merah)</option>
+            <option value="green">OK / Sama (Hijau)</option>
+            <option value="normal">Normal</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="searchInput">Cari Nama / NIK</label>
+          <input type="text" id="searchInput" placeholder="Ketik nama atau emp_id..." />
+        </div>
+        <button class="btn btn-green" id="btnOpenCorr">Buka Koreksi (YES)</button>
+        <button class="btn btn-outline" id="btnCloseCorr">Tutup Koreksi (NO)</button>
+        <button class="btn btn-navy" id="btnDownloadCsv">Download CSV</button>
+      </div>
+    </section>
+
+    <section class="card table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>NIK</th>
+            <th>Nama</th>
+            <th>Shift</th>
+            <th>Asli (From-To / Act / Idx)</th>
+            <th>Koreksi (From-To / Act / Idx)</th>
+            <th>Status</th>
+            <th>Correctable</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="adminTbody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script type="module" src="admin.js"></script>
+</body>
+</html>
