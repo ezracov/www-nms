@@ -46,7 +46,35 @@
       </div>
     </section>
 
+    <!-- Antrean Pengajuan Lembur Terlewat (Opsi 3) -->
+    <section class="card table-wrap" id="missingAdminCard">
+      <h3 class="section-title">
+        <span>Antrean Lembur Terlewat (<code>overtime_missing_request</code>)</span>
+        <span class="pill pill-amber" id="missingCountBadge">0 PENDING</span>
+      </h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>NIK</th>
+            <th>Nama</th>
+            <th>Shift</th>
+            <th>Jam (From-To)</th>
+            <th>Actual / Index</th>
+            <th>Remarks</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="missingAdminTbody">
+          <tr><td colspan="9" style="text-align:center;color:#64748b;">Memuat pengajuan...</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Tabel Transaksi & Koreksi -->
     <section class="card table-wrap">
+      <h3 class="section-title">Rekapitulasi &amp; Koreksi Lembur (<code>overtime_transaction</code>)</h3>
       <table>
         <thead>
           <tr>

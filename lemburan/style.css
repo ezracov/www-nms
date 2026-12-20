@@ -13,6 +13,9 @@
   --green-bg: #f0fdf4;
   --green-bd: #22c55e;
   --green-tx: #166534;
+  --amber-bg: #fffbeb;
+  --amber-bd: #f59e0b;
+  --amber-tx: #92400e;
 }
 
 * { box-sizing: border-box; }
@@ -42,11 +45,7 @@ body {
   gap: 12px;
   flex-wrap: wrap;
 }
-.brand-wrap {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+.brand-wrap { display: flex; align-items: center; gap: 12px; }
 .brand-logo {
   height: 36px;
   width: auto;
@@ -63,17 +62,10 @@ body {
   padding: 4px 10px;
   border-radius: 999px;
 }
-.emp-meta {
-  text-align: right;
-  font-size: 12px;
-}
+.emp-meta { text-align: right; font-size: 12px; }
 .emp-meta strong { color: var(--navy-2); font-size: 13px; }
 
-.container {
-  max-width: 1160px;
-  margin: 18px auto 48px;
-  padding: 0 14px;
-}
+.container { max-width: 1160px; margin: 18px auto 48px; padding: 0 14px; }
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -82,15 +74,10 @@ body {
   padding: 16px;
   margin-bottom: 16px;
 }
-.controls-row {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  align-items: flex-end;
-}
-.field { display: flex; flex-direction: column; gap: 4px; min-width: 170px; flex: 1; }
+.controls-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 160px; flex: 1; }
 .field label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
-.field select, .field input {
+.field select, .field input, .field textarea {
   height: 38px;
   padding: 0 10px;
   border-radius: 10px;
@@ -98,6 +85,7 @@ body {
   background: #fff;
   color: var(--navy);
   font-size: 13px;
+  font-family: inherit;
 }
 
 .kpi-grid {
@@ -133,9 +121,36 @@ body {
 .btn-navy:hover { background: var(--navy); }
 .btn-green { background: #16a34a; color: #fff; }
 .btn-green:hover { background: #15803d; }
+.btn-red { background: #dc2626; color: #fff; }
+.btn-red:hover { background: #b91c1c; }
+.btn-amber { background: #d97706; color: #fff; }
+.btn-amber:hover { background: #b45309; }
 .btn-outline { background: #fff; color: var(--navy); border-color: #cbd5e1; }
 .btn-outline:hover { background: #f8fafc; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.status-banner {
+  display: none;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+.status-banner.show { display: block; }
+
+.section-title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 
 .ot-list { display: flex; flex-direction: column; gap: 10px; }
 .ot-item {
@@ -147,6 +162,7 @@ body {
 }
 .ot-item.status-red { background: var(--red-bg); border-color: var(--red-bd); }
 .ot-item.status-green { background: var(--green-bg); border-color: var(--green-bd); }
+.ot-item.status-amber { background: var(--amber-bg); border-color: var(--amber-bd); }
 
 .ot-head {
   display: flex;
@@ -166,6 +182,7 @@ body {
 .pill-normal { color: var(--muted); background: #f8fafc; }
 .pill-red { color: var(--red-tx); background: #fee2e2; }
 .pill-green { color: var(--green-tx); background: #dcfce7; }
+.pill-amber { color: var(--amber-tx); background: #fef3c7; }
 
 .ot-grid {
   display: grid;
@@ -191,6 +208,7 @@ th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: 
 th { background: var(--navy); color: #fff; font-size: 11px; text-transform: uppercase; }
 tr.row-red td { background: var(--red-bg); color: var(--red-tx); }
 tr.row-green td { background: var(--green-bg); color: var(--green-tx); }
+tr.row-amber td { background: var(--amber-bg); color: var(--amber-tx); }
 
 .modal-backdrop {
   position: fixed;
@@ -206,13 +224,14 @@ tr.row-green td { background: var(--green-bg); color: var(--green-tx); }
 .modal {
   background: #fff;
   border-radius: 16px;
-  max-width: 460px;
+  max-width: 480px;
   width: 100%;
   padding: 20px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
 }
 .modal h3 { margin: 0 0 12px; font-size: 16px; }
 .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-grid .full { grid-column: 1 / -1; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 
 .alert-box {

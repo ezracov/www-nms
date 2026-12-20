@@ -3,6 +3,7 @@ import {
 } from "./config.js";
 
 let rowsMerged = [];
+let missingRows = [];
 
 function toast(msg) {
   const el = document.getElementById("toast");
@@ -45,19 +46,13 @@ function getSelectedPeriod() {
 async function loadAdminData() {
   showError("");
   const period = getSelectedPeriod();
-  if (!period) {
-    rowsMerged = [];
-    renderAdmin("Periode belum tersedia.");
-    return;
-  }
-
-  const tbody = document.getElementById("adminTbody");
-  tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#64748b;">Memuat data periode ${period.start} s/d ${period.end}...</td></tr>`;
+  if (!period) return;
 
   try {
-    const txRows = await sbFetch(
-      `${NMS_CONFIG.tables.overtimeTransaction}?tanggal_ot=gte.${period.start}&tanggal_ot=lte.${period.end}&order=tanggal_ot.asc,emp_name.asc`
-    );
+    const [txRows, missRows] = await Promise.all([
+      sbFetch(`${NMS_CONFIG.tables.overtimeTransaction}?tanggal_ot=gte.${period.start}&tanggal_ot=lte.${period.end}&order=tanggal_ot.asc,emp_name.asc`),
+      sbFetch(`${NMS_CONFIG.tables.overtimeMissingRequest}?tanggal_ot=gte.${period.start}&tanggal_ot=lte.${period.end}&order=created_at.desc`)
+    ]);
 
     const corrMap = new Map();
     if (Array.isArray(txRows) && txRows.length > 0) {
@@ -75,11 +70,100 @@ async function loadAdminData() {
       return { tx, corr, status };
     });
 
+    missingRows = missRows || [];
+    renderMissing();
     renderAdmin();
   } catch (err) {
-    rowsMerged = [];
     showError(`Gagal memuat data Supabase: ${err.message}`);
-    renderAdmin("Gagal memuat data. Periksa RLS policy atau koneksi Supabase.");
+  }
+}
+
+function renderMissing() {
+  const tbody = document.getElementById("missingAdminTbody");
+  const pendingCount = missingRows.filter(m => m.status === "PENDING").length;
+  document.getElementById("missingCountBadge").textContent = `${pendingCount} PENDING`;
+
+  if (!missingRows.length) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#64748b;">Tidak ada pengajuan lembur terlewat pada periode ini.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = missingRows.map(m => {
+    const cls = m.status === "APPROVED" ? "row-green" : m.status === "REJECTED" ? "row-red" : "row-amber";
+    const isPending = m.status === "PENDING";
+    return `
+      <tr class="${cls}">
+        <td>${m.tanggal_ot}</td>
+        <td>${m.emp_id}</td>
+        <td>${m.emp_name}</td>
+        <td>${m.shift}</td>
+        <td>${String(m.ot_from || "").slice(0,5)} - ${String(m.ot_to || "").slice(0,5)}</td>
+        <td>${m.actual_hour} / ${m.index_hour}</td>
+        <td>${m.remarks || "-"}</td>
+        <td><strong>${m.status}</strong></td>
+        <td style="display:flex;gap:6px;">
+          <button class="btn btn-green" style="height:28px;padding:0 10px;font-size:11px;"
+            data-miss-approve="${m.id}" ${isPending ? "" : "disabled"}>Approve</button>
+          <button class="btn btn-red" style="height:28px;padding:0 10px;font-size:11px;"
+            data-miss-reject="${m.id}" ${isPending ? "" : "disabled"}>Reject</button>
+        </td>
+      </tr>`;
+  }).join("");
+
+  tbody.querySelectorAll("[data-miss-approve]").forEach(btn => {
+    btn.addEventListener("click", () => approveMissing(Number(btn.dataset.missApprove)));
+  });
+  tbody.querySelectorAll("[data-miss-reject]").forEach(btn => {
+    btn.addEventListener("click", () => rejectMissing(Number(btn.dataset.missReject)));
+  });
+}
+
+async function approveMissing(reqId) {
+  const req = missingRows.find(m => m.id === reqId);
+  if (!req || req.status !== "PENDING") return;
+  try {
+    // 1. Insert ke overtime_transaction
+    await sbFetch(NMS_CONFIG.tables.overtimeTransaction, {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        tanggal_ot: req.tanggal_ot,
+        token: req.token,
+        emp_id: req.emp_id,
+        emp_name: req.emp_name,
+        shift: req.shift,
+        ot_from: req.ot_from,
+        ot_to: req.ot_to,
+        actual_hour: req.actual_hour,
+        index_hour: req.index_hour,
+        correctable: "yes",
+        remarks: req.remarks || "Approved from missing request"
+      })
+    });
+    // 2. Tandai status APPROVED
+    await sbFetch(`${NMS_CONFIG.tables.overtimeMissingRequest}?id=eq.${reqId}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ status: "APPROVED" })
+    });
+    toast(`Pengajuan #${reqId} berhasil di-approve & masuk ke data utama.`);
+    await loadAdminData();
+  } catch (err) {
+    showError(`Gagal approve pengajuan #${reqId}: ${err.message}`);
+  }
+}
+
+async function rejectMissing(reqId) {
+  try {
+    await sbFetch(`${NMS_CONFIG.tables.overtimeMissingRequest}?id=eq.${reqId}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ status: "REJECTED" })
+    });
+    toast(`Pengajuan #${reqId} ditolak.`);
+    await loadAdminData();
+  } catch (err) {
+    showError(`Gagal reject pengajuan #${reqId}: ${err.message}`);
   }
 }
 
@@ -121,9 +205,7 @@ function renderAdmin(emptyMessage = "Tidak ada data pada periode/filter ini.") {
         <td>${tx.correctable}</td>
         <td>
           <button class="btn btn-green" style="height:28px;padding:0 10px;font-size:11px;"
-            data-approve="${tx.id}" ${corr && status === "red" ? "" : "disabled"}>
-            Approve
-          </button>
+            data-approve="${tx.id}" ${corr && status === "red" ? "" : "disabled"}>Approve</button>
         </td>
       </tr>`;
   }).join("");

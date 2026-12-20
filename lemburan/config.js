@@ -5,7 +5,8 @@ export const NMS_CONFIG = {
   tables: {
     employeeMaster: "employee_master",
     overtimeTransaction: "overtime_transaction",
-    overtimeCorrection: "overtime_correction"
+    overtimeCorrection: "overtime_correction",
+    overtimeMissingRequest: "overtime_missing_request"
   }
 };
 
@@ -21,8 +22,6 @@ export function formatDateISO(dateObj) {
   return `${y}-${m}-${d}`;
 }
 
-// Period rule: 21st of previous month .. 20th of target month.
-// Default on load: previous period relative to today (on 21st+, target is current month; before 21st, target is previous month).
 export function getPeriodRange(year, month1to12) {
   const endDate = new Date(year, month1to12 - 1, 20);
   const startDate = new Date(year, month1to12 - 2, 21);
@@ -37,9 +36,7 @@ export function getDefaultPeriod(now = new Date()) {
   const y = now.getFullYear();
   const m = now.getMonth() + 1;
   const day = now.getDate();
-  if (day >= 21) {
-    return { year: y, month: m };
-  }
+  if (day >= 21) return { year: y, month: m };
   const prev = new Date(y, m - 2, 1);
   return { year: prev.getFullYear(), month: prev.getMonth() + 1 };
 }

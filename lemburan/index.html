@@ -18,13 +18,16 @@
   </header>
 
   <main class="container" id="appRoot">
+    <div class="status-banner" id="errorBanner"></div>
+
     <section class="card">
       <div class="controls-row">
         <div class="field">
           <label for="periodSelect">Periode Lembur (21 - 20)</label>
           <select id="periodSelect"></select>
         </div>
-        <button class="btn btn-navy" id="btnReload">Muat Ulang</button>
+        <button class="btn btn-outline" id="btnReload">Muat Ulang</button>
+        <button class="btn btn-amber" id="btnAddMissing">+ Ajukan Lembur Terlewat</button>
       </div>
     </section>
 
@@ -33,11 +36,18 @@
       <div class="kpi"><div class="k-label">Actual Hour</div><div class="k-val" id="kpiActual">0.00</div></div>
       <div class="kpi"><div class="k-label">Index Hour</div><div class="k-val" id="kpiIndex">0.00</div></div>
       <div class="kpi"><div class="k-label">Belum Terkoreksi</div><div class="k-val" id="kpiPending" style="color:#b91c1c;">0</div></div>
+      <div class="kpi"><div class="k-label">Pengajuan Terlewat</div><div class="k-val" id="kpiMissing" style="color:#b45309;">0</div></div>
+    </section>
+
+    <section class="card" id="missingSection" style="display:none;">
+      <h3 class="section-title">Pengajuan Lembur Terlewat (Belum di Data Utama)</h3>
+      <div class="ot-list" id="missingList"></div>
     </section>
 
     <section class="ot-list" id="otList"></section>
   </main>
 
+  <!-- Modal Koreksi Transaksi yang Sudah Ada -->
   <div class="modal-backdrop" id="corrModal">
     <div class="modal">
       <h3>Koreksi Lembur — <span id="modalDate"></span></h3>
@@ -64,6 +74,54 @@
         <div class="modal-actions">
           <button type="button" class="btn btn-outline" id="btnCancelModal">Batal</button>
           <button type="submit" class="btn btn-navy">Simpan Koreksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pengajuan Lembur Terlewat (Opsi 3) -->
+  <div class="modal-backdrop" id="missingModal">
+    <div class="modal">
+      <h3>Ajukan Lembur Terlewat</h3>
+      <form id="missingForm">
+        <div class="modal-grid">
+          <div class="field">
+            <label>Tanggal OT</label>
+            <input type="date" id="missDate" required />
+          </div>
+          <div class="field">
+            <label>Shift</label>
+            <select id="missShift" required>
+              <option value="SHIFT 1">SHIFT 1</option>
+              <option value="SHIFT 2">SHIFT 2</option>
+              <option value="SHIFT 3">SHIFT 3</option>
+              <option value="NON SHIFT">NON SHIFT</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>OT From</label>
+            <input type="time" id="missFrom" required />
+          </div>
+          <div class="field">
+            <label>OT To</label>
+            <input type="time" id="missTo" required />
+          </div>
+          <div class="field">
+            <label>Actual Hour</label>
+            <input type="number" step="0.01" min="0" id="missActual" required />
+          </div>
+          <div class="field">
+            <label>Index Hour</label>
+            <input type="number" step="0.01" min="0" id="missIndex" required />
+          </div>
+          <div class="field full">
+            <label>Remarks / Alasan</label>
+            <input type="text" id="missRemarks" placeholder="Contoh: Belum terinput admin saat lembur produksi" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="btnCancelMissing">Batal</button>
+          <button type="submit" class="btn btn-amber">Kirim Pengajuan</button>
         </div>
       </form>
     </div>
