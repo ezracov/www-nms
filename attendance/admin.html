@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Input Absensi — NMS</title>
+  <style>
+    :root {
+      --navy: #0f294a;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img {
+      width: 38px; height: 38px; object-fit: contain;
+      border-radius: 8px; border: 1px solid var(--border); padding: 3px;
+    }
+    .brand-title { font-size: 16px; font-weight: 700; color: var(--navy); }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .link-btn {
+      text-decoration: none; font-size: 13px; font-weight: 600;
+      color: var(--navy); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; background: #fff;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--navy); margin-bottom: 14px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    input, select, button {
+      font: inherit; font-size: 13px; color: var(--text);
+      padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); background: #fff;
+    }
+
+    .actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    button.primary { background: var(--navy); color: #fff; border-color: var(--navy); font-weight: 700; cursor: pointer; }
+    button.secondary { background: #f8fafc; cursor: pointer; }
+    button.danger { background: #fef2f2; color: var(--danger); border-color: #fecaca; cursor: pointer; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; color: var(--navy); font-weight: 700; }
+
+    .msg { font-size: 13px; margin-top: 10px; font-weight: 600; }
+    .msg.ok { color: #15803d; }
+    .msg.err { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="logo.png" alt="Logo NMS" onerror="this.style.display='none'" />
+      <div>
+        <div class="brand-title">Admin Input — Monitoring Absensi</div>
+        <div class="brand-sub">Kelola transaksi ketidakhadiran karyawan</div>
+      </div>
+    </div>
+    <a class="link-btn" href="index.html">Lihat Dashboard</a>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-title" id="formTitle">Input Transaksi Absen Baru</div>
+      <form id="absenForm">
+        <input type="hidden" id="editId" />
+        <div class="form-grid">
+          <label>
+            Tanggal *
+            <input type="date" id="tanggal" required />
+          </label>
+          <label>
+            Karyawan (employee_master) *
+            <select id="empToken" required>
+              <option value="">Memuat karyawan...</option>
+            </select>
+          </label>
+          <label>
+            Kategori *
+            <select id="kategori" required>
+              <option value="S">S — Sakit</option>
+              <option value="I">I — Izin</option>
+              <option value="CT">CT — Cuti Tahunan</option>
+              <option value="CK">CK — Cuti Khusus</option>
+              <option value="A">A — Alpa</option>
+            </select>
+          </label>
+          <label>
+            Status
+            <select id="status">
+              <option value="approved" selected>approved</option>
+              <option value="pending">pending</option>
+              <option value="rejected">rejected</option>
+            </select>
+          </label>
+          <label style="grid-column: span 2;">
+            Remarks / Keterangan
+            <input type="text" id="remarks" placeholder="Contoh: Surat dokter, keperluan keluarga, dll." />
+          </label>
+        </div>
+        <div class="actions">
+          <button type="submit" class="primary" id="submitBtn">Simpan Transaksi</button>
+          <button type="button" class="secondary" id="resetBtn">Reset / Batal Edit</button>
+        </div>
+        <div id="formMsg" class="msg"></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-title">Daftar Transaksi Absen</div>
+      <div class="form-grid" style="margin-bottom: 12px;">
+        <input type="search" id="filterSearch" placeholder="Cari nama / seksi / remarks..." />
+        <select id="filterKategori">
+          <option value="">Semua Kategori</option>
+          <option value="CT">CT</option>
+          <option value="CK">CK</option>
+          <option value="S">S</option>
+          <option value="I">I</option>
+          <option value="A">A</option>
+        </select>
+        <select id="filterStatus">
+          <option value="">Semua Status</option>
+          <option value="approved">approved</option>
+          <option value="pending">pending</option>
+          <option value="rejected">rejected</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Karyawan</th>
+              <th>Seksi</th>
+              <th>Kategori</th>
+              <th>Status</th>
+              <th>Remarks</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr><td colspan="7">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SUPABASE_URL = "https://ndfeuudfiuqhasxjszfs.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_Yl8OT1nfLTYqnErcBQrH_A_Tb97jmj_";
+
+    let employees = [];
+    let employeeMap = new Map();
+    let transactions = [];
+
+    function getTodayISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    }
+
+    async function sbFetch(path, options = {}) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+        ...options,
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          "Content-Type": "application/json",
+          ...(options.headers || {})
+        }
+      });
+      if (!res.ok) throw new Error(await res.text());
+      if (res.status === 204) return null;
+      return res.json();
+    }
+
+    function setMsg(text, ok = true) {
+      const el = document.getElementById("formMsg");
+      el.textContent = text;
+      el.className = `msg ${ok ? "ok" : "err"}`;
+    }
+
+    async function loadAll() {
+      document.getElementById("tanggal").value = document.getElementById("tanggal").value || getTodayISO();
+      const [emps, tx] = await Promise.all([
+        sbFetch("employee_master?select=emp_id,emp_name,emp_position,emp_token,emp_section,emp_status&order=emp_name.asc"),
+        sbFetch("transaksi_absen?select=id,tanggal,emp_token,kategori,status,remarks&order=tanggal.desc")
+      ]);
+
+      employees = emps.filter((e) => e.emp_token);
+      employeeMap = new Map(employees.map((e) => [e.emp_token, e]));
+      transactions = tx;
+
+      const select = document.getElementById("empToken");
+      const currentVal = select.value;
+      select.innerHTML = `<option value="">-- Pilih Karyawan --</option>` + employees.map((e) =>
+        `<option value="${escapeHtml(e.emp_token)}">${escapeHtml(e.emp_name || e.emp_id)} (${escapeHtml(e.emp_section)})</option>`
+      ).join("");
+      if (currentVal) select.value = currentVal;
+
+      renderTable();
+    }
+
+    function renderTable() {
+      const q = document.getElementById("filterSearch").value.trim().toLowerCase();
+      const cat = document.getElementById("filterKategori").value;
+      const st = document.getElementById("filterStatus").value;
+
+      const rows = transactions.filter((t) => {
+        if (cat && t.kategori !== cat) return false;
+        if (st && t.status !== st) return false;
+        if (q) {
+          const emp = employeeMap.get(t.emp_token) || {};
+          const hay = `${emp.emp_name || ""} ${emp.emp_section || ""} ${t.remarks || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById("tableBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7">Tidak ada data transaksi.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((t) => {
+        const emp = employeeMap.get(t.emp_token) || {};
+        return `
+          <tr>
+            <td>${escapeHtml(t.tanggal)}</td>
+            <td>${escapeHtml(emp.emp_name || t.emp_token)}</td>
+            <td>${escapeHtml(emp.emp_section || "-")}</td>
+            <td><strong>${escapeHtml(t.kategori)}</strong></td>
+            <td>${escapeHtml(t.status)}</td>
+            <td>${escapeHtml(t.remarks || "-")}</td>
+            <td style="white-space:nowrap;">
+              <button class="secondary" onclick="startEdit('${t.id}')">Edit</button>
+              <button class="danger" onclick="deleteTx('${t.id}')">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.startEdit = function(id) {
+      const t = transactions.find((x) => String(x.id) === String(id));
+      if (!t) return;
+      document.getElementById("editId").value = t.id;
+      document.getElementById("tanggal").value = t.tanggal;
+      document.getElementById("empToken").value = t.emp_token;
+      document.getElementById("kategori").value = t.kategori;
+      document.getElementById("status").value = t.status;
+      document.getElementById("remarks").value = t.remarks || "";
+      document.getElementById("formTitle").textContent = "Edit Transaksi Absen";
+      document.getElementById("submitBtn").textContent = "Update Transaksi";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.deleteTx = async function(id) {
+      if (!confirm("Hapus transaksi absen ini?")) return;
+      try {
+        await sbFetch(`transaksi_absen?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+        setMsg("Transaksi berhasil dihapus.", true);
+        await loadAll();
+      } catch (err) {
+        setMsg(`Gagal menghapus: ${err.message}`, false);
+      }
+    };
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("editId").value = "";
+      document.getElementById("tanggal").value = getTodayISO();
+      document.getElementById("empToken").value = "";
+      document.getElementById("kategori").value = "S";
+      document.getElementById("status").value = "approved";
+      document.getElementById("remarks").value = "";
+      document.getElementById("formTitle").textContent = "Input Transaksi Absen Baru";
+      document.getElementById("submitBtn").textContent = "Simpan Transaksi";
+      setMsg("", true);
+    });
+
+    document.getElementById("absenForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("editId").value;
+      const payload = {
+        tanggal: document.getElementById("tanggal").value,
+        emp_token: document.getElementById("empToken").value,
+        kategori: document.getElementById("kategori").value,
+        status: document.getElementById("status").value,
+        remarks: document.getElementById("remarks").value.trim() || null
+      };
+
+      try {
+        if (editId) {
+          await sbFetch(`transaksi_absen?id=eq.${encodeURIComponent(editId)}`, {
+            method: "PATCH",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify(payload)
+          });
+          setMsg("Transaksi berhasil diperbarui.", true);
+        } else {
+          await sbFetch("transaksi_absen", {
+            method: "POST",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify(payload)
+          });
+          setMsg("Transaksi berhasil disimpan.", true);
+        }
+        document.getElementById("resetBtn").click();
+        await loadAll();
+      } catch (err) {
+        setMsg(`Gagal menyimpan: ${err.message}`, false);
+      }
+    });
+
+    document.getElementById("filterSearch").addEventListener("input", renderTable);
+    document.getElementById("filterKategori").addEventListener("change", renderTable);
+    document.getElementById("filterStatus").addEventListener("change", renderTable);
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    loadAll().catch((err) => setMsg(`Gagal memuat data: ${err.message}`, false));
+  </script>
+</body>
+</html>
