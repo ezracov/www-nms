@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Stock Card — PT Nagata Opto Works Indonesia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- ZONA 1: STICKY HEADER -->
+  <header class="sticky-header" id="stickyHeader">
+    <div class="container">
+      <!-- Top Bar & Search -->
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-badge">PT NOWI</span>
+          <h1>Digital Stock Card</h1>
+        </div>
+        <form id="searchForm" class="search-box" autocomplete="off">
+          <input
+            type="text"
+            id="inputIdBarang"
+            placeholder="Scan / Input ID Barang..."
+            required
+            autofocus
+          />
+          <button type="submit" id="btnSearch" class="btn btn-primary">Cari</button>
+          <button type="button" id="btnReset" class="btn btn-ghost hidden" title="Reset Pencarian">Reset</button>
+        </form>
+      </div>
+
+      <!-- Alert / Feedback Message -->
+      <div id="alertBox" class="alert hidden" role="alert"></div>
+
+      <!-- Panel Info Master & Saldo (Muncul jika ID Barang ditemukan) -->
+      <div id="masterPanel" class="master-panel hidden">
+        <div class="master-identity">
+          <div class="meta-tags">
+            <span class="tag-id" id="dispIdBarang">-</span>
+            <span class="tag-code" id="dispItemCode">-</span>
+          </div>
+          <h2 class="item-name" id="dispNamaBarang">-</h2>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-card saldo-card">
+            <span class="summary-label">Saldo Akhir</span>
+            <div class="summary-value">
+              <span id="dispSaldo">0</span>
+              <small id="dispSatuan">-</small>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <span class="summary-label">Pengambilan Terakhir</span>
+            <div class="summary-subvalue" id="dispLastOutTime">Belum ada pengambilan</div>
+            <div class="summary-detail" id="dispLastOutQty">-</div>
+          </div>
+
+          <div class="action-wrapper">
+            <button type="button" id="btnOpenModal" class="btn btn-accent btn-full">
+              + Tambah Transaksi
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ZONA 2: HISTORI TRANSAKSI -->
+  <main class="container main-content">
+    <!-- Empty State Awal -->
+    <section id="initialState" class="empty-state">
+      <div class="empty-icon">📦</div>
+      <h3>Kartu Stok Digital</h3>
+      <p>Masukkan atau scan <strong>ID Barang</strong> pada kolom di atas untuk melihat saldo akhir dan riwayat mutasi.</p>
+    </section>
+
+    <!-- Kontainer Tabel / List Riwayat -->
+    <section id="historySection" class="history-section hidden">
+      <div class="section-header">
+        <h3>Histori Transaksi</h3>
+        <span class="record-count" id="recordCount">0 transaksi</span>
+      </div>
+
+      <div id="noHistoryState" class="empty-state compact hidden">
+        <p>Belum ada riwayat transaksi untuk barang ini.</p>
+      </div>
+
+      <div class="table-wrapper" id="tableWrapper">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Waktu (WIB)</th>
+              <th>Mutasi</th>
+              <th class="text-right">Qty</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <!-- Baris diisi via JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL TAMBAH TRANSAKSI -->
+  <div id="txModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h3 id="modalTitle">Tambah Transaksi</h3>
+        <button type="button" id="btnCloseModal" class="btn-close" aria-label="Tutup">&times;</button>
+      </div>
+
+      <form id="txForm">
+        <div class="form-group">
+          <label for="modalIdBarang">ID Barang</label>
+          <input type="text" id="modalIdBarang" readonly class="input-readonly" />
+        </div>
+
+        <div class="form-group">
+          <label>Jenis Mutasi</label>
+          <div class="segmented-control">
+            <label class="segment-option">
+              <input type="radio" name="jenis_mutasi" value="pengeluaran" checked />
+              <span class="segment-btn out">Pengeluaran (-)</span>
+            </label>
+            <label class="segment-option">
+              <input type="radio" name="jenis_mutasi" value="pemasukan" />
+              <span class="segment-btn in">Pemasukan (+)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="modalQty">Jumlah (Qty)</label>
+          <div class="input-with-unit">
+            <input
+              type="number"
+              id="modalQty"
+              step="any"
+              min="0.0001"
+              placeholder="0"
+              required
+            />
+            <span id="modalSatuan" class="unit-addon">PCS</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="modalRemarks">Remarks / Keterangan</label>
+          <input
+            type="text"
+            id="modalRemarks"
+            placeholder="Contoh: Line Polishing - Budi / No. PO"
+            required
+          />
+        </div>
+
+        <div id="modalWarning" class="modal-warning hidden"></div>
+
+        <div class="modal-footer">
+          <button type="button" id="btnCancelModal" class="btn btn-ghost">Batal</button>
+          <button type="submit" id="btnSubmitTx" class="btn btn-primary">Simpan Transaksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
