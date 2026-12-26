@@ -13,8 +13,8 @@
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
-      --today-bg: linear-gradient(135deg, #0f294a 0%, #173b69 100%);
-      --today-accent: #38bdf8;
+      --today-bg: #f4f8ff;
+      --today-border: #60a5fa;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -112,14 +112,15 @@
       color: var(--muted);
     }
 
-    /* Card Hari Ini - Mencolok */
+    /* Card Hari Ini - Berbeda halus, tetap satu tema NMS */
     .today-card {
       background: var(--today-bg);
-      color: #fff;
+      color: var(--text);
       border-radius: 16px;
-      padding: 22px;
-      box-shadow: 0 12px 30px rgba(15, 41, 74, 0.22);
-      border: 2px solid var(--today-accent);
+      padding: 20px 22px;
+      box-shadow: 0 6px 18px rgba(15, 41, 74, 0.08);
+      border: 1.5px solid var(--today-border);
+      border-left: 5px solid var(--navy);
     }
 
     .today-head {
@@ -129,29 +130,33 @@
       align-items: center;
       gap: 12px;
       margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #dbeafe;
     }
 
     .today-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: var(--today-accent);
-      color: #062038;
-      font-weight: 800;
+      background: #dbeafe;
+      color: var(--navy);
+      border: 1px solid #93c5fd;
+      font-weight: 700;
       font-size: 11px;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       padding: 4px 10px;
       border-radius: 999px;
       text-transform: uppercase;
     }
 
-    .today-date { font-size: 22px; font-weight: 800; margin-top: 6px; }
+    .today-date { font-size: 21px; font-weight: 800; color: var(--navy); margin-top: 6px; }
     .today-count {
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: #ffffff;
+      color: var(--navy);
+      border: 1px solid #bfdbfe;
       padding: 8px 14px;
       border-radius: 12px;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
     }
 
@@ -189,8 +194,8 @@
       color: var(--navy);
     }
     .today-card .pill {
-      background: rgba(255, 255, 255, 0.2);
-      color: #fff;
+      background: #dbeafe;
+      color: var(--navy);
     }
 
     .emp-list { display: flex; flex-direction: column; gap: 8px; }
@@ -201,9 +206,9 @@
       background: #f8fafc;
     }
     .today-card .emp-item {
-      background: rgba(255, 255, 255, 0.09);
-      border-color: rgba(255, 255, 255, 0.18);
-      color: #fff;
+      background: #ffffff;
+      border-color: #dbeafe;
+      color: var(--text);
     }
 
     .emp-top {
@@ -212,10 +217,9 @@
       align-items: flex-start;
       gap: 8px;
     }
-    .emp-name { font-weight: 700; font-size: 14px; }
+    .emp-name { font-weight: 700; font-size: 14px; color: var(--text); }
     .emp-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .today-card .emp-meta { color: #cbd5e1; }
-    .emp-remarks { font-size: 12px; margin-top: 6px; opacity: 0.92; }
+    .emp-remarks { font-size: 12px; color: #334155; margin-top: 6px; }
 
     .badge {
       font-size: 11px;
@@ -246,13 +250,13 @@
     .status-approved { background: #dcfce7; color: #166534; }
 
     .empty-today {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px dashed rgba(255, 255, 255, 0.35);
+      background: #ffffff;
+      border: 1px dashed #93c5fd;
       border-radius: 12px;
       padding: 18px;
       text-align: center;
       font-size: 14px;
-      color: #e2e8f0;
+      color: #334155;
     }
 
     .section-label {
