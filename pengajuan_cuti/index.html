@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOWI Pengambilan Cuti</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-wrap">
+        <img src="./logo.png" alt="PT. Nagata Opto Works Indonesia" class="brand-logo" />
+        <div class="brand-title">
+          <span class="app-name">NOWI Pengambilan Cuti</span>
+          <span class="app-sub" id="userMeta">Memuat token...</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnOpenRequest" class="btn btn-primary" type="button" disabled>+ Ajukan Cuti</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="alertBox" class="alert hidden" role="alert"></section>
+
+    <section id="appContent" class="hidden">
+      <section class="kpi-grid">
+        <article class="card kpi-card">
+          <span class="kpi-label">Sisa Cuti (CT)</span>
+          <strong class="kpi-value" id="kpiSisa">0</strong>
+          <small class="kpi-note" id="kpiMutasiNote">Muncul: 0 · Hangus: 0</small>
+        </article>
+
+        <button id="btnOpenHistory" class="card kpi-card kpi-clickable" type="button" title="Klik untuk melihat histori pengambilan cuti">
+          <span class="kpi-label">Jumlah Pengambilan</span>
+          <strong class="kpi-value" id="kpiTerpakai">0</strong>
+          <small class="kpi-note">Klik untuk lihat histori &amp; mutasi</small>
+        </button>
+
+        <article class="card kpi-card">
+          <span class="kpi-label">Menunggu Approval</span>
+          <strong class="kpi-value" id="kpiPending">0</strong>
+          <small class="kpi-note">Pengajuan pribadi berstatus pending</small>
+        </article>
+      </section>
+
+      <section id="approvalSection" class="card section-card hidden">
+        <div class="section-head">
+          <div>
+            <h2>Approval Bawahan</h2>
+            <p class="muted">Daftar pengajuan cuti yang menunggu keputusan Anda.</p>
+          </div>
+          <span class="pill" id="approvalCount">0 pending</span>
+        </div>
+        <div id="approvalList" class="card-list"></div>
+      </section>
+
+      <section class="card section-card">
+        <div class="section-head">
+          <div>
+            <h2>Ringkasan Pengajuan Saya</h2>
+            <p class="muted">Menampilkan pengajuan terbaru. Klik <strong>Jumlah Pengambilan</strong> untuk histori lengkap.</p>
+          </div>
+          <select id="filterTahun" class="select-sm" aria-label="Filter tahun">
+            <option value="all">Semua Tahun</option>
+          </select>
+        </div>
+        <div id="myRequestsList" class="card-list"></div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Modal Pengajuan Cuti Baru -->
+  <div id="requestModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop" data-close="requestModal"></div>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="reqModalTitle">
+      <div class="modal-head">
+        <h3 id="reqModalTitle">Ajukan Cuti Baru</h3>
+        <button class="icon-btn" type="button" data-close="requestModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="requestForm" class="modal-body">
+        <label class="field">
+          <span>Tanggal Mulai</span>
+          <input type="date" id="reqTanggalMulai" required />
+        </label>
+        <label class="field">
+          <span>Tanggal Selesai (opsional, untuk multi-hari)</span>
+          <input type="date" id="reqTanggalSelesai" />
+        </label>
+        <label class="field">
+          <span>Kategori</span>
+          <select id="reqKategori" required>
+            <option value="CT">CT - Cuti Tahunan</option>
+            <option value="CK">CK - Cuti Khusus</option>
+            <option value="S">S - Sakit</option>
+            <option value="I">I - Izin</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Keterangan (Remarks)</span>
+          <textarea id="reqRemarks" rows="3" placeholder="Contoh: Keperluan keluarga"></textarea>
+        </label>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="requestModal">Batal</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitRequest">Kirim Pengajuan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Histori Pengambilan & Mutasi Cuti -->
+  <div id="historyModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop" data-close="historyModal"></div>
+    <div class="modal-dialog modal-wide" role="dialog" aria-modal="true" aria-labelledby="histModalTitle">
+      <div class="modal-head">
+        <h3 id="histModalTitle">Histori Pengambilan &amp; Mutasi Cuti</h3>
+        <button class="icon-btn" type="button" data-close="historyModal" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs">
+          <button type="button" class="tab active" data-tab="pengambilan">Pengambilan (transaksi_absen)</button>
+          <button type="button" class="tab" data-tab="mutasi">Mutasi Kuota (muncul / hangus)</button>
+        </div>
+        <div id="tabPengambilan" class="tab-panel"></div>
+        <div id="tabMutasi" class="tab-panel hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
