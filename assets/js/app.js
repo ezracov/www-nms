@@ -120,7 +120,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             <div>
               <div class="card-top">
                 <div class="module-icon">${mod.icon}</div>
-                <span class="module-tag">${isMaint ? "Maintenance" : mod.category}</span>
+                <span class="module-tag ${isMaint ? "maintenance" : ""}">${isMaint ? "Maintenance" : mod.category}</span>
               </div>
               <h3 class="module-title" style="margin-top:12px;">${mod.name}</h3>
               <p class="module-desc">${mod.description}</p>
