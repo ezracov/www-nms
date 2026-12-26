@@ -258,9 +258,33 @@ body {
 }
 
 .module-card.disabled {
-  opacity: 0.55;
+  opacity: 0.72;
   pointer-events: none;
+  background: #fff5f5;
+  border-color: #fca5a5;
+  box-shadow: none;
 }
+
+.module-card.disabled .module-icon {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.module-card.disabled .module-title {
+  color: #991b1b;
+}
+
+.module-card.disabled .card-footer {
+  color: #b91c1c;
+  border-top-color: #fecaca;
+}
+
+.module-tag.maintenance {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
 
 .card-top {
   display: flex;
