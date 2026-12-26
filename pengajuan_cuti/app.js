@@ -2,6 +2,7 @@
   const state = {
     token: "",
     employee: null,
+    superior: null,
     subordinates: [],
     myTransaksi: [],
     pendingApprovals: [],
@@ -70,6 +71,32 @@
       list.push(d.toISOString().slice(0, 10));
     }
     return list;
+  }
+
+  function renderApproverInfo() {
+    const banner = $("approverBanner");
+    const textEl = $("approverInstruction");
+    const badgeEl = $("approverBadge");
+    const modalInfo = $("modalApproverInfo");
+
+    if (state.superior) {
+      const label = `${state.superior.emp_name || state.superior.emp_token} (${state.superior.emp_position || "Atasan"} · ${state.superior.emp_section})`;
+      banner.classList.remove("is-missing");
+      badgeEl.textContent = "Approver Terdaftar";
+      textEl.innerHTML = `Setelah mengajukan cuti, minta persetujuan (<em>approve</em>) kepada <strong>${label}</strong>.`;
+      modalInfo.innerHTML = `Pengajuan akan dikirim untuk di-approve oleh: <strong>${label}</strong>.`;
+    } else if (state.employee?.superior_token) {
+      const fallback = state.employee.superior_token;
+      banner.classList.remove("is-missing");
+      badgeEl.textContent = "Token Atasan";
+      textEl.innerHTML = `Setelah mengajukan cuti, minta persetujuan kepada atasan dengan token <strong>${fallback}</strong>.`;
+      modalInfo.innerHTML = `Pengajuan akan dikirim untuk di-approve oleh token: <strong>${fallback}</strong>.`;
+    } else {
+      banner.classList.add("is-missing");
+      badgeEl.textContent = "Belum Di-set";
+      textEl.innerHTML = `Atasan Anda belum terdaftar di <code>employee_master.superior_token</code>. Silakan konfirmasi ke HRD/Admin setelah mengajukan cuti.`;
+      modalInfo.innerHTML = `Atasan belum terdaftar; pengajuan tetap tersimpan dengan status <strong>pending</strong>.`;
+    }
   }
 
   function computeQuota() {
@@ -211,15 +238,29 @@
     $("userMeta").textContent = `${state.employee.emp_name} · ${state.employee.emp_section} · ${state.employee.emp_position || ""}`;
     $("btnOpenRequest").disabled = false;
 
-    const [myTrx, subs, mutRows] = await Promise.all([
+    const queries = [
       sbGet(transaksiAbsen, `emp_token=eq.${encodeURIComponent(state.token)}&order=tanggal.desc`),
       sbGet(employeeMaster, `superior_token=eq.${encodeURIComponent(state.token)}&select=emp_token,emp_name,emp_section`),
       sbGet(mutasiCuti, `emp_token=eq.${encodeURIComponent(state.token)}&order=tanggal.desc`)
-    ]);
+    ];
+
+    if (state.employee.superior_token) {
+      queries.push(
+        sbGet(
+          employeeMaster,
+          `emp_token=eq.${encodeURIComponent(state.employee.superior_token)}&select=emp_token,emp_name,emp_position,emp_section`
+        )
+      );
+    } else {
+      queries.push(Promise.resolve([]));
+    }
+
+    const [myTrx, subs, mutRows, supRows] = await Promise.all(queries);
 
     state.myTransaksi = myTrx;
     state.subordinates = subs;
     state.mutasi = mutRows;
+    state.superior = supRows[0] || null;
 
     if (subs.length) {
       const tokens = subs.map((s) => s.emp_token).join(",");
@@ -232,6 +273,7 @@
     }
 
     $("appContent").classList.remove("hidden");
+    renderApproverInfo();
     computeQuota();
     renderYearFilter();
     renderMyRequests();

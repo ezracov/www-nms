@@ -26,6 +26,17 @@
     <section id="alertBox" class="alert hidden" role="alert"></section>
 
     <section id="appContent" class="hidden">
+      <section class="card approver-banner" id="approverBanner" aria-live="polite">
+        <div class="approver-icon">!</div>
+        <div class="approver-copy">
+          <div class="approver-title">Instruksi Approval Cuti</div>
+          <p class="approver-text" id="approverInstruction">
+            Memuat informasi atasan pemberi persetujuan...
+          </p>
+        </div>
+        <span class="pill" id="approverBadge">Approver</span>
+      </section>
+
       <section class="kpi-grid">
         <article class="card kpi-card">
           <span class="kpi-label">Sisa Cuti (CT)</span>
@@ -81,6 +92,9 @@
         <button class="icon-btn" type="button" data-close="requestModal" aria-label="Tutup">&times;</button>
       </div>
       <form id="requestForm" class="modal-body">
+        <div class="modal-note" id="modalApproverInfo">
+          Pengajuan akan dikirim untuk di-approve oleh: <strong>-</strong>
+        </div>
         <label class="field">
           <span>Tanggal Mulai</span>
           <input type="date" id="reqTanggalMulai" required />
