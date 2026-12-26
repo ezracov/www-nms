@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NOWI Overtime Monitoring | NMS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Sticky Header -->
+    <header class="nms-header">
+        <div class="header-container">
+            <div class="brand-group">
+                <!-- Logo landscape (bukan square) -->
+                <div class="brand-logo-wrap" id="brandLogoWrap">
+                    <span class="brand-logo-text">PT NOWI</span>
+                </div>
+                <div class="brand-divider"></div>
+                <div class="brand-title">
+                    <h1>NOWI Overtime Monitoring</h1>
+                    <p>NOWI Manufacturing System (NMS)</p>
+                </div>
+            </div>
+            <div class="header-meta">
+                <div class="status-badge">
+                    <span class="status-dot loading" id="statusDot"></span>
+                    <span id="statusText">Memuat...</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <!-- Error Alert -->
+        <div id="errorBanner" class="alert-error"></div>
+
+        <!-- Panel Filter -->
+        <section class="card">
+            <div class="card-body">
+                <div class="filter-grid">
+                    <div class="form-group">
+                        <label for="filterDateFrom">Dari Tanggal</label>
+                        <input type="date" id="filterDateFrom" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="filterDateTo">Sampai Tanggal</label>
+                        <input type="date" id="filterDateTo" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="filterBagian">Bagian (ot_bagian)</label>
+                        <select id="filterBagian" class="form-control">
+                            <option value="">Semua Bagian</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="filterShift">Shift</label>
+                        <select id="filterShift" class="form-control">
+                            <option value="">Semua Shift</option>
+                            <option value="SHIFT 1">SHIFT 1</option>
+                            <option value="SHIFT 2">SHIFT 2</option>
+                            <option value="SHIFT 3">SHIFT 3</option>
+                            <option value="NON SHIFT">NON SHIFT</option>
+                        </select>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="button" id="btnApplyFilter" class="btn btn-primary">Terapkan</button>
+                        <button type="button" id="btnResetFilter" class="btn btn-secondary">Reset</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian A: Trendline Lembur per Bulan (12 Bulan Terakhir) -->
+        <section class="card">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">Trendline Lembur per Bulan</div>
+                    <div class="card-subtitle" id="trendContextText">12 Bulan Terakhir (Semua Bagian)</div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-wrapper">
+                    <canvas id="trendlineChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian B: Data Nilai Summary -->
+        <section class="card">
+            <div class="card-header">
+                <div class="summary-context-banner" id="summaryBagianBanner">
+                    Ringkasan Lembur — Semua Bagian
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="summary-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Jumlah Personel Lembur</div>
+                        <div class="kpi-value-row">
+                            <span class="kpi-value" id="kpiPeople">0</span>
+                            <span class="kpi-unit">Orang</span>
+                        </div>
+                        <div class="kpi-meta" id="kpiPeopleMeta">0 transaksi tercatat</div>
+                    </div>
+                    <div class="kpi-card kpi-blue">
+                        <div class="kpi-label">Total Jam Aktual Lembur</div>
+                        <div class="kpi-value-row">
+                            <span class="kpi-value" id="kpiActual">0,00</span>
+                            <span class="kpi-unit">Jam</span>
+                        </div>
+                        <div class="kpi-meta" id="kpiActualMeta">Sesuai filter aktif</div>
+                    </div>
+                    <div class="kpi-card kpi-teal">
+                        <div class="kpi-label">Total Index Lembur</div>
+                        <div class="kpi-value-row">
+                            <span class="kpi-value" id="kpiIndex">0,00</span>
+                            <span class="kpi-unit">Jam</span>
+                        </div>
+                        <div class="kpi-meta" id="kpiIndexMeta">Sesuai filter aktif</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian C: Data Lembur Rinci Keseluruhan -->
+        <section class="card">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">Data Lembur Rinci</div>
+                    <div class="card-subtitle">Klik judul kolom untuk mengurutkan data</div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-toolbar">
+                    <input type="text" id="tableSearch" class="form-control search-input" placeholder="Cari NIK, nama, bagian, atau keterangan...">
+                    <div class="table-count-info" id="tableCountInfo">Menampilkan 0 transaksi</div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th data-sort="tanggal_ot">Tanggal ↕</th>
+                                <th data-sort="emp_id">NIK ↕</th>
+                                <th data-sort="emp_name">Nama Karyawan ↕</th>
+                                <th data-sort="ot_bagian">Bagian ↕</th>
+                                <th data-sort="shift">Shift ↕</th>
+                                <th>Jam Lembur</th>
+                                <th data-sort="actual_hour" class="text-right">Actual (Jam) ↕</th>
+                                <th data-sort="index_hour" class="text-right">Index (Jam) ↕</th>
+                                <th class="text-center">Correctable</th>
+                                <th>Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailTableBody">
+                            <tr>
+                                <td colspan="10" class="empty-state">Memuat data lembur...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination" id="paginationControls"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Library CDN: Supabase JS v2 & Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+
+    <!-- File Aplikasi Terpisah -->
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
