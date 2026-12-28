@@ -5,7 +5,7 @@ const APP_CONFIG = {
     tableName: 'overtime_transaction',
     
     // Ganti path ini dengan URL logo horizontal perusahaan Anda (bukan square)
-    logoUrl: '', // Contoh: './assets/logo-nowi-landscape.png'
+    logoUrl: './logo.png', // Contoh: './assets/logo-nowi-landscape.png'
     appName: 'NOWI Overtime Monitoring',
     appSubtitle: 'NOWI Manufacturing System (NMS)',
     
