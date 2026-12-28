@@ -38,7 +38,7 @@ const USER_TOKENS = {
   "PPW1429": { name: "RISKA", role: "OPERATOR" },
   "JOQ9412": { name: "SARINAH", role: "OPERATOR" },
   "WHG6291": { name: "SHELLY APRILLIANTI", role: "OPERATOR" },
-  "LNE2413": { name: "LIA HASANAH", role: "OPERATOR" },
+  "HAI8366": { name: "LIA HASANAH", role: "OPERATOR" },
   "ZWI4004": { name: "WAHYU DARMAWAN", role: "OPERATOR" },
   "FEA2698": { name: "BAGAS FITRIANTO", role: "OPERATOR" },
   "MPR9149": { name: "ALVIN SOPYAN", role: "OPERATOR" },
