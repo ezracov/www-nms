@@ -42,7 +42,8 @@ const USER_TOKENS = {
   "ZWI4004": { name: "WAHYU DARMAWAN", role: "OPERATOR" },
   "FEA2698": { name: "BAGAS FITRIANTO", role: "OPERATOR" },
   "MPR9149": { name: "ALVIN SOPYAN", role: "OPERATOR" },
-  "AWP1397": { name: "FAJAR ADITYA PRATAMA", role: "OPERATOR" }
+  "AWP1397": { name: "FAJAR ADITYA PRATAMA", role: "OPERATOR" },
+  "WDD6667": { name: "SLAMET WIDODO", role: "OPERATOR" }
 };
 
 // State Aplikasi
