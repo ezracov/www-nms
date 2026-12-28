@@ -38,8 +38,29 @@
         <!-- Error Alert -->
         <div id="errorBanner" class="alert-error"></div>
 
-        <!-- Panel Filter -->
+        <!-- Bagian A: Trendline Lembur per Bulan (12 Bulan Terakhir) -->
         <section class="card">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">Trendline Lembur per Bulan</div>
+                    <div class="card-subtitle" id="trendContextText">12 Bulan Terakhir (Semua Bagian)</div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-wrapper">
+                    <canvas id="trendlineChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Panel Filter (Dipindahkan ke bawah grafik agar tidak rancu dengan trendline 12 bulan) -->
+        <section class="card">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">Filter Data Summary & Rincian</div>
+                    <div class="card-subtitle">Berlaku untuk KPI Summary dan tabel rincian lembur di bawah</div>
+                </div>
+            </div>
             <div class="card-body">
                 <div class="filter-grid">
                     <div class="form-group">
@@ -70,21 +91,6 @@
                         <button type="button" id="btnApplyFilter" class="btn btn-primary">Terapkan</button>
                         <button type="button" id="btnResetFilter" class="btn btn-secondary">Reset</button>
                     </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Bagian A: Trendline Lembur per Bulan (12 Bulan Terakhir) -->
-        <section class="card">
-            <div class="card-header">
-                <div>
-                    <div class="card-title">Trendline Lembur per Bulan</div>
-                    <div class="card-subtitle" id="trendContextText">12 Bulan Terakhir (Semua Bagian)</div>
-                </div>
-            </div>
-            <div class="card-body">
-                <div class="chart-wrapper">
-                    <canvas id="trendlineChart"></canvas>
                 </div>
             </div>
         </section>
