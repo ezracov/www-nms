@@ -93,26 +93,35 @@ function initBrand() {
 // Ambil daftar unik ot_bagian untuk dropdown filter
 async function loadBagianOptions() {
     const select = document.getElementById('filterBagian');
-    const { data, error } = await supabaseClient
-        .from(APP_CONFIG.tableName)
-        .select('ot_bagian')
-        .not('ot_bagian', 'is', null)
-        .order('ot_bagian', { ascending: true });
 
-    if (error) {
+    try {
+        const rows = await fetchAllRows(() =>
+            supabaseClient
+                .from(APP_CONFIG.tableName)
+                .select('ot_bagian')
+                .not('ot_bagian', 'is', null)
+        );
+
+        const uniqueBagian = [
+            ...new Set(
+                rows
+                    .map(item => (item.ot_bagian || '').trim())
+                    .filter(Boolean)
+            )
+        ].sort((a, b) => a.localeCompare(b, 'id'));
+
+        select.innerHTML = `<option value="">Semua Bagian</option>`;
+        uniqueBagian.forEach(b => {
+            const opt = document.createElement('option');
+            opt.value = b;
+            opt.textContent = b;
+            select.appendChild(opt);
+        });
+    } catch (error) {
         console.error('Gagal mengambil daftar bagian:', error);
-        return;
     }
-
-    const uniqueBagian = [...new Set(data.map(item => (item.ot_bagian || '').trim()).filter(Boolean))];
-    select.innerHTML = `<option value="">Semua Bagian</option>`;
-    uniqueBagian.forEach(b => {
-        const opt = document.createElement('option');
-        opt.value = b;
-        opt.textContent = b;
-        select.appendChild(opt);
-    });
 }
+
 
 // Ambil data dari Supabase dengan pagination internal agar tidak terpotong limit 1000 baris
 async function fetchAllRows(buildQueryFn) {
