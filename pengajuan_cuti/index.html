@@ -83,7 +83,7 @@
     </section>
   </main>
 
-  <!-- Modal Pengajuan Cuti Baru -->
+  <!-- Modal Pengajuan Cuti Baru (1 tanggal per pengajuan) -->
   <div id="requestModal" class="modal hidden" aria-hidden="true">
     <div class="modal-backdrop" data-close="requestModal"></div>
     <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="reqModalTitle">
@@ -96,12 +96,8 @@
           Pengajuan akan dikirim untuk di-approve oleh: <strong>-</strong>
         </div>
         <label class="field">
-          <span>Tanggal Mulai</span>
-          <input type="date" id="reqTanggalMulai" required />
-        </label>
-        <label class="field">
-          <span>Tanggal Selesai (opsional, untuk multi-hari)</span>
-          <input type="date" id="reqTanggalSelesai" />
+          <span>Tanggal Cuti</span>
+          <input type="date" id="reqTanggal" required />
         </label>
         <label class="field">
           <span>Kategori</span>

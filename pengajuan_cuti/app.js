@@ -60,19 +60,6 @@
     el.setAttribute("aria-hidden", String(!show));
   }
 
-  function enumerateDates(startStr, endStr) {
-    const start = new Date(`${startStr}T00:00:00`);
-    const end = endStr ? new Date(`${endStr}T00:00:00`) : start;
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
-      return [startStr];
-    }
-    const list = [];
-    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-      list.push(d.toISOString().slice(0, 10));
-    }
-    return list;
-  }
-
   function renderApproverInfo() {
     const banner = $("approverBanner");
     const textEl = $("approverInstruction");
@@ -303,20 +290,20 @@
 
     $("requestForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const tanggalMulai = $("reqTanggalMulai").value;
-      const tanggalSelesai = $("reqTanggalSelesai").value;
+      const tanggal = $("reqTanggal").value;
       const kategori = $("reqKategori").value;
       const remarks = $("reqRemarks").value.trim() || null;
 
-      const dates = enumerateDates(tanggalMulai, tanggalSelesai);
-      const payload = dates.map((tanggal) => ({
+      if (!tanggal) return;
+
+      const payload = {
         tanggal,
         emp_token: state.token,
         kategori,
         status: "pending",
         remarks,
         superior_token: state.employee.superior_token || null
-      }));
+      };
 
       try {
         $("btnSubmitRequest").disabled = true;
