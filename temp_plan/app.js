@@ -20,7 +20,8 @@ const btnSubmit = document.getElementById("btnSubmit");
 const btnCancelEdit = document.getElementById("btnCancelEdit");
 const btnSendAll = document.getElementById("btnSendAll");
 const btnRefresh = document.getElementById("btnRefresh");
-const tableBody = document.getElementById("tempTableBody");
+const sectionsContainer = document.getElementById("sectionsContainer");
+const totalSectionsEl = document.getElementById("totalSections");
 const totalRowsEl = document.getElementById("totalRows");
 const totalQtyEl = document.getElementById("totalQty");
 const toastEl = document.getElementById("toast");
@@ -39,63 +40,136 @@ function showToast(message, type = "info") {
   }, 3200);
 }
 
-// Fetch data dari temporary_plan
-async function loadTempPlans() {
-  tableBody.innerHTML = `<tr><td colspan="7" class="empty-state">Memuat data temporary plan...</td></tr>`;
-
-  const { data, error } = await db
-    .from(TBL_TEMP)
-    .select("*")
-    .order("tanggal_produksi", { ascending: true })
-    .order("id", { ascending: true });
-
-  if (error) {
-    console.error("Load error:", error);
-    tableBody.innerHTML = `<tr><td colspan="7" class="empty-state" style="color:#b91c1c;">Gagal memuat data: ${error.message}</td></tr>`;
-    showToast("Gagal memuat temporary_plan", "error");
-    return;
-  }
-
-  tempRows = data || [];
-  renderTable();
-}
-
-function renderTable() {
-  totalRowsEl.textContent = `${tempRows.length} Draft`;
-  const sumQty = tempRows.reduce((acc, row) => acc + (Number(row.plan_qty) || 0), 0);
-  totalQtyEl.textContent = `Total Qty: ${sumQty.toLocaleString("id-ID")}`;
-  btnSendAll.disabled = tempRows.length === 0;
-
-  if (tempRows.length === 0) {
-    tableBody.innerHTML = `<tr><td colspan="7" class="empty-state">Belum ada draft planning sementara. Silakan input melalui form di atas.</td></tr>`;
-    return;
-  }
-
-  tableBody.innerHTML = tempRows.map((row) => `
-    <tr>
-      <td><strong>${row.tanggal_produksi}</strong></td>
-      <td>${escapeHtml(row.nama_operator)}</td>
-      <td>${escapeHtml(row.bagian)}</td>
-      <td>${escapeHtml(row.nomor_mesin)}</td>
-      <td>${escapeHtml(row.tipe_lensa)}</td>
-      <td class="qty-cell">${Number(row.plan_qty || 0).toLocaleString("id-ID")}</td>
-      <td>
-        <div class="actions-group">
-          <button class="btn btn-sm btn-edit" onclick="startEdit(${row.id})">Edit</button>
-          <button class="btn btn-sm btn-delete" onclick="deleteTemp(${row.id})">Hapus</button>
-          <button class="btn btn-sm btn-send-row" onclick="sendSingle(${row.id})">Send →</button>
-        </div>
-      </td>
-    </tr>
-  `).join("");
-}
-
 function escapeHtml(str) {
   return String(str ?? "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+function escapeJsArg(str) {
+  return String(str ?? "")
+    .replaceAll("\\", "\\\\")
+    .replaceAll("'", "\\'");
+}
+
+// Fetch data dari temporary_plan
+async function loadTempPlans() {
+  sectionsContainer.innerHTML = `
+    <div class="card">
+      <div class="empty-state">Memuat data temporary plan...</div>
+    </div>
+  `;
+
+  const { data, error } = await db
+    .from(TBL_TEMP)
+    .select("*")
+    .order("bagian", { ascending: true })
+    .order("tanggal_produksi", { ascending: true })
+    .order("id", { ascending: true });
+
+  if (error) {
+    console.error("Load error:", error);
+    sectionsContainer.innerHTML = `
+      <div class="card">
+        <div class="empty-state" style="color:#b91c1c;">Gagal memuat data: ${escapeHtml(error.message)}</div>
+      </div>
+    `;
+    showToast("Gagal memuat temporary_plan", "error");
+    return;
+  }
+
+  tempRows = data || [];
+  renderSections();
+}
+
+// Render Card terpisah per Bagian (Section)
+function renderSections() {
+  const totalQtyAll = tempRows.reduce((acc, row) => acc + (Number(row.plan_qty) || 0), 0);
+  totalRowsEl.textContent = `${tempRows.length} Draft`;
+  totalQtyEl.textContent = `Total Qty: ${totalQtyAll.toLocaleString("id-ID")}`;
+  btnSendAll.disabled = tempRows.length === 0;
+
+  if (tempRows.length === 0) {
+    totalSectionsEl.textContent = "0 Section";
+    sectionsContainer.innerHTML = `
+      <div class="card">
+        <div class="empty-state">Belum ada draft planning sementara. Silakan input melalui form di atas.</div>
+      </div>
+    `;
+    return;
+  }
+
+  // Grouping berdasarkan kolom bagian
+  const grouped = {};
+  tempRows.forEach((row) => {
+    const key = (row.bagian || "Tanpa Bagian").trim();
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(row);
+  });
+
+  const sectionNames = Object.keys(grouped).sort((a, b) => a.localeCompare(b));
+  totalSectionsEl.textContent = `${sectionNames.length} Section`;
+
+  sectionsContainer.innerHTML = sectionNames.map((sectionName) => {
+    const rows = grouped[sectionName];
+    const sectionQty = rows.reduce((acc, r) => acc + (Number(r.plan_qty) || 0), 0);
+
+    const rowsHtml = rows.map((row) => `
+      <tr>
+        <td><strong>${escapeHtml(row.tanggal_produksi)}</strong></td>
+        <td>${escapeHtml(row.nama_operator)}</td>
+        <td>${escapeHtml(row.nomor_mesin)}</td>
+        <td>${escapeHtml(row.tipe_lensa)}</td>
+        <td class="qty-cell">${Number(row.plan_qty || 0).toLocaleString("id-ID")}</td>
+        <td>
+          <div class="actions-group">
+            <button class="btn btn-sm btn-edit" onclick="startEdit(${row.id})">Edit</button>
+            <button class="btn btn-sm btn-delete" onclick="deleteTemp(${row.id})">Hapus</button>
+            <button class="btn btn-sm btn-send-row" onclick="sendSingle(${row.id})">Send →</button>
+          </div>
+        </td>
+      </tr>
+    `).join("");
+
+    return `
+      <article class="section-card">
+        <div class="section-card-header">
+          <div class="section-title-wrap">
+            <span class="section-badge">Section</span>
+            <h3 class="section-name">${escapeHtml(sectionName)}</h3>
+          </div>
+          <div class="section-meta">
+            <span class="stat-pill-white">${rows.length} Draft</span>
+            <span class="stat-pill-white">Qty: ${sectionQty.toLocaleString("id-ID")}</span>
+            <button class="btn btn-success btn-sm" onclick="sendByBagian('${escapeJsArg(sectionName)}')">
+              Send ${escapeHtml(sectionName)} →
+            </button>
+          </div>
+        </div>
+        <div class="section-card-body">
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tanggal Produksi</th>
+                  <th>Nama Operator</th>
+                  <th>Nomor Mesin</th>
+                  <th>Tipe Lensa</th>
+                  <th>Plan Qty</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
 }
 
 // Create / Update temporary_plan
@@ -156,7 +230,7 @@ function startEdit(id) {
   lensaInput.value = row.tipe_lensa;
   qtyInput.value = row.plan_qty ?? 0;
 
-  formTitle.textContent = `Edit Draft #${row.id}`;
+  formTitle.textContent = `Edit Draft #${row.id} (${row.bagian})`;
   btnSubmit.textContent = "Simpan Perubahan";
   btnCancelEdit.style.display = "inline-flex";
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -221,21 +295,22 @@ function formatWO(dateStr, seqNum) {
   return `WO-${compactDate}-${padded}`;
 }
 
-// Send 1 baris ke plan_data
-async function sendSingle(id) {
-  const row = tempRows.find((r) => r.id === id);
-  if (!row) return;
+// Helper kirim array baris ke plan_data & hapus dari temporary_plan
+async function commitRowsToReal(rows, successLabel) {
+  const seqCache = {};
+  const nowIso = new Date().toISOString();
+  const realPayloads = [];
+  const tempIds = [];
 
-  if (!confirm(`Kirim draft (${row.nama_operator} - ${row.tipe_lensa}) ke tabel utama plan_data?`)) {
-    return;
-  }
+  for (const row of rows) {
+    if (!seqCache[row.tanggal_produksi]) {
+      seqCache[row.tanggal_produksi] = await getNextSequenceForDate(row.tanggal_produksi);
+    }
+    const woNumber = formatWO(row.tanggal_produksi, seqCache[row.tanggal_produksi]);
+    seqCache[row.tanggal_produksi] += 1;
 
-  try {
-    const nextSeq = await getNextSequenceForDate(row.tanggal_produksi);
-    const woNumber = formatWO(row.tanggal_produksi, nextSeq);
-
-    const realPayload = {
-      created_at: new Date().toISOString(),
+    realPayloads.push({
+      created_at: nowIso,
       tanggal_produksi: row.tanggal_produksi,
       work_order: woNumber,
       nama_operator: row.nama_operator,
@@ -244,66 +319,65 @@ async function sendSingle(id) {
       tipe_lensa: row.tipe_lensa,
       plan_qty: Number(row.plan_qty) || 0,
       catatan_target: "active"
-    };
+    });
+    tempIds.push(row.id);
+  }
 
-    const { error: insertErr } = await db.from(TBL_REAL).insert([realPayload]);
-    if (insertErr) throw insertErr;
+  const { error: insertErr } = await db.from(TBL_REAL).insert(realPayloads);
+  if (insertErr) throw insertErr;
 
-    const { error: deleteErr } = await db.from(TBL_TEMP).delete().eq("id", id);
-    if (deleteErr) throw deleteErr;
+  const { error: deleteErr } = await db.from(TBL_TEMP).delete().in("id", tempIds);
+  if (deleteErr) throw deleteErr;
 
-    showToast(`Berhasil kirim! WO: ${woNumber}`, "success");
-    await loadTempPlans();
+  showToast(successLabel, "success");
+  await loadTempPlans();
+}
+
+// Send 1 baris ke plan_data
+async function sendSingle(id) {
+  const row = tempRows.find((r) => r.id === id);
+  if (!row) return;
+
+  if (!confirm(`Kirim draft (${row.bagian} - ${row.nama_operator} - ${row.tipe_lensa}) ke tabel utama plan_data?`)) {
+    return;
+  }
+
+  try {
+    await commitRowsToReal([row], "1 draft berhasil masuk ke plan_data!");
   } catch (err) {
     console.error(err);
     showToast(`Gagal mengirim data: ${err.message}`, "error");
   }
 }
 
-// Send ALL baris ke plan_data
+// Send per Bagian (Section)
+async function sendByBagian(bagianTarget) {
+  const rowsBagian = tempRows.filter((r) => (r.bagian || "Tanpa Bagian").trim() === bagianTarget);
+  if (rowsBagian.length === 0) return;
+
+  if (!confirm(`Kirim seluruh ${rowsBagian.length} draft section "${bagianTarget}" ke plan_data?`)) {
+    return;
+  }
+
+  try {
+    await commitRowsToReal(rowsBagian, `Section ${bagianTarget}: ${rowsBagian.length} data terkirim!`);
+  } catch (err) {
+    console.error(err);
+    showToast(`Gagal mengirim section ${bagianTarget}: ${err.message}`, "error");
+  }
+}
+
+// Send ALL semua section
 btnSendAll.addEventListener("click", async () => {
   if (tempRows.length === 0) return;
 
-  if (!confirm(`Kirim seluruh ${tempRows.length} data temporary_plan ke tabel utama plan_data?`)) {
+  if (!confirm(`Kirim seluruh ${tempRows.length} data dari semua section ke tabel utama plan_data?`)) {
     return;
   }
 
   btnSendAll.disabled = true;
-  const seqCache = {};
-  const nowIso = new Date().toISOString();
-  const realPayloads = [];
-  const tempIds = [];
-
   try {
-    for (const row of tempRows) {
-      if (!seqCache[row.tanggal_produksi]) {
-        seqCache[row.tanggal_produksi] = await getNextSequenceForDate(row.tanggal_produksi);
-      }
-      const woNumber = formatWO(row.tanggal_produksi, seqCache[row.tanggal_produksi]);
-      seqCache[row.tanggal_produksi] += 1;
-
-      realPayloads.push({
-        created_at: nowIso,
-        tanggal_produksi: row.tanggal_produksi,
-        work_order: woNumber,
-        nama_operator: row.nama_operator,
-        bagian: row.bagian,
-        nomor_mesin: row.nomor_mesin,
-        tipe_lensa: row.tipe_lensa,
-        plan_qty: Number(row.plan_qty) || 0,
-        catatan_target: "active"
-      });
-      tempIds.push(row.id);
-    }
-
-    const { error: insertErr } = await db.from(TBL_REAL).insert(realPayloads);
-    if (insertErr) throw insertErr;
-
-    const { error: deleteErr } = await db.from(TBL_TEMP).delete().in("id", tempIds);
-    if (deleteErr) throw deleteErr;
-
-    showToast(`${realPayloads.length} data berhasil masuk ke plan_data!`, "success");
-    await loadTempPlans();
+    await commitRowsToReal(tempRows, `${tempRows.length} data berhasil masuk ke plan_data!`);
   } catch (err) {
     console.error(err);
     showToast(`Gagal mengirim semua data: ${err.message}`, "error");

@@ -16,7 +16,7 @@
       </div>
       <div class="brand-title">
         <h1>NMS Temporary Plan</h1>
-        <p>Staging Input, Edit &amp; Commit ke Database Utama (plan_data)</p>
+        <p>Staging Input, Edit &amp; Commit per Section ke plan_data</p>
       </div>
     </div>
     <span class="header-badge">Admin Workspace</span>
@@ -29,7 +29,7 @@
       <div class="card-header">
         <div>
           <h2 id="formTitle">Input Draft Planning Baru</h2>
-          <p class="subtitle">Data tersimpan sementara di tabel <code>temporary_plan</code> sebelum dikirim ke <code>plan_data</code>.</p>
+          <p class="subtitle">Data tersimpan sementara di tabel <code>temporary_plan</code> dan otomatis dikelompokkan per <strong>Section (Bagian)</strong>.</p>
         </div>
       </div>
 
@@ -47,7 +47,7 @@
         </div>
 
         <div class="form-group">
-          <label for="bagian">Bagian</label>
+          <label for="bagian">Bagian (Section)</label>
           <input type="text" id="bagian" placeholder="Contoh: Polishing / Coating" required />
         </div>
 
@@ -73,40 +73,27 @@
       </form>
     </section>
 
-    <!-- Daftar Temporary Plan -->
-    <section class="card">
-      <div class="card-header">
+    <!-- Toolbar Ringkasan Keseluruhan -->
+    <section class="card" style="padding: 14px 20px;">
+      <div class="card-header" style="margin-bottom: 0; padding-bottom: 0; border-bottom: none;">
         <div>
-          <h2>Daftar Draft Planning Sementara</h2>
+          <h2>Daftar Draft per Section</h2>
           <p class="subtitle">Saat klik <strong>Send</strong>, sistem otomatis membuat <code>WO-YYYYMMDD-XXX</code> dan mengisi <code>catatan_target = "active"</code>.</p>
         </div>
         <div class="summary-bar">
+          <span class="stat-pill" id="totalSections">0 Section</span>
           <span class="stat-pill" id="totalRows">0 Draft</span>
           <span class="stat-pill" id="totalQty">Total Qty: 0</span>
           <button id="btnRefresh" class="btn btn-secondary btn-sm">Refresh</button>
-          <button id="btnSendAll" class="btn btn-success btn-sm" disabled>Send Semua ke plan_data</button>
+          <button id="btnSendAll" class="btn btn-success btn-sm" disabled>Send Semua Section</button>
         </div>
       </div>
+    </section>
 
-      <div class="table-responsive">
-        <table>
-          <thead>
-            <tr>
-              <th>Tanggal Produksi</th>
-              <th>Nama Operator</th>
-              <th>Bagian</th>
-              <th>Nomor Mesin</th>
-              <th>Tipe Lensa</th>
-              <th>Plan Qty</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="tempTableBody">
-            <tr>
-              <td colspan="7" class="empty-state">Memuat data...</td>
-            </tr>
-          </tbody>
-        </table>
+    <!-- Container Card per Section -->
+    <section id="sectionsContainer" class="sections-container">
+      <div class="card">
+        <div class="empty-state">Memuat data...</div>
       </div>
     </section>
 
