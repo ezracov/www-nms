@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Temporary Plan - NOWI Manufacturing System</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <header class="nms-header">
+    <div class="header-brand">
+      <div class="logo-wrapper">
+        <img src="Logo.png" alt="PT. Nagata Opto Works Indonesia" class="brand-logo" />
+      </div>
+      <div class="brand-title">
+        <h1>NMS Temporary Plan</h1>
+        <p>Staging Input, Edit &amp; Commit ke Database Utama (plan_data)</p>
+      </div>
+    </div>
+    <span class="header-badge">Admin Workspace</span>
+  </header>
+
+  <main class="container">
+
+    <!-- Form Input / Edit -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 id="formTitle">Input Draft Planning Baru</h2>
+          <p class="subtitle">Data tersimpan sementara di tabel <code>temporary_plan</code> sebelum dikirim ke <code>plan_data</code>.</p>
+        </div>
+      </div>
+
+      <form id="planForm" class="plan-form">
+        <input type="hidden" id="editId" />
+
+        <div class="form-group">
+          <label for="tanggal_produksi">Tanggal Produksi</label>
+          <input type="date" id="tanggal_produksi" required />
+        </div>
+
+        <div class="form-group">
+          <label for="nama_operator">Nama Operator</label>
+          <input type="text" id="nama_operator" placeholder="Contoh: Budi" required />
+        </div>
+
+        <div class="form-group">
+          <label for="bagian">Bagian</label>
+          <input type="text" id="bagian" placeholder="Contoh: Polishing / Coating" required />
+        </div>
+
+        <div class="form-group">
+          <label for="nomor_mesin">Nomor Mesin</label>
+          <input type="text" id="nomor_mesin" placeholder="Contoh: MC-01" required />
+        </div>
+
+        <div class="form-group">
+          <label for="tipe_lensa">Tipe Lensa</label>
+          <input type="text" id="tipe_lensa" placeholder="Contoh: NGT-LK6175" required />
+        </div>
+
+        <div class="form-group">
+          <label for="plan_qty">Plan Qty</label>
+          <input type="number" id="plan_qty" min="0" value="0" required />
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="btnCancelEdit" class="btn btn-secondary" style="display: none;">Batal Edit</button>
+          <button type="submit" id="btnSubmit" class="btn btn-primary">+ Tambah ke Temporary Plan</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Daftar Temporary Plan -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Daftar Draft Planning Sementara</h2>
+          <p class="subtitle">Saat klik <strong>Send</strong>, sistem otomatis membuat <code>WO-YYYYMMDD-XXX</code> dan mengisi <code>catatan_target = "active"</code>.</p>
+        </div>
+        <div class="summary-bar">
+          <span class="stat-pill" id="totalRows">0 Draft</span>
+          <span class="stat-pill" id="totalQty">Total Qty: 0</span>
+          <button id="btnRefresh" class="btn btn-secondary btn-sm">Refresh</button>
+          <button id="btnSendAll" class="btn btn-success btn-sm" disabled>Send Semua ke plan_data</button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal Produksi</th>
+              <th>Nama Operator</th>
+              <th>Bagian</th>
+              <th>Nomor Mesin</th>
+              <th>Tipe Lensa</th>
+              <th>Plan Qty</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tempTableBody">
+            <tr>
+              <td colspan="7" class="empty-state">Memuat data...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
