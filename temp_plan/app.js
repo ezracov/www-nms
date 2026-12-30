@@ -3,8 +3,20 @@ const db = createClient(SUPABASE_CONFIG.URL, SUPABASE_CONFIG.PUBLISHABLE_KEY);
 
 const TBL_TEMP = SUPABASE_CONFIG.TABLES.TEMP;
 const TBL_REAL = SUPABASE_CONFIG.TABLES.REAL;
+const TBL_EMP = SUPABASE_CONFIG.TABLES.MASTER_EMPLOYEE;
+const TBL_BAGIAN = SUPABASE_CONFIG.TABLES.MASTER_BAGIAN;
+const TBL_LENSCODE = SUPABASE_CONFIG.TABLES.MASTER_LENSCODE;
+
+const COL_EMP = SUPABASE_CONFIG.COLUMNS.EMPLOYEE_NAME;
+const COL_BAGIAN = SUPABASE_CONFIG.COLUMNS.BAGIAN_NAME;
+const COL_LENSCODE = SUPABASE_CONFIG.COLUMNS.LENSCODE_NAME;
 
 let tempRows = [];
+let masterOptions = {
+  operators: [],
+  bagians: [],
+  lensCodes: []
+};
 
 // DOM Elements - Create Form
 const form = document.getElementById("planForm");
@@ -63,6 +75,77 @@ function escapeJsArg(str) {
   return String(str ?? "")
     .replaceAll("\\", "\\\\")
     .replaceAll("'", "\\'");
+}
+
+function populateSelect(selectEl, values, placeholder, selectedValue = "") {
+  const normalized = Array.from(new Set(
+    (values || [])
+      .map((v) => String(v ?? "").trim())
+      .filter(Boolean)
+  )).sort((a, b) => a.localeCompare(b));
+
+  const currentVal = String(selectedValue ?? "").trim();
+  const options = [`<option value="">${escapeHtml(placeholder)}</option>`];
+
+  if (currentVal && !normalized.includes(currentVal)) {
+    options.push(
+      `<option value="${escapeHtml(currentVal)}" selected>${escapeHtml(currentVal)} (arsip)</option>`
+    );
+  }
+
+  normalized.forEach((val) => {
+    const selectedAttr = val === currentVal ? " selected" : "";
+    options.push(`<option value="${escapeHtml(val)}"${selectedAttr}>${escapeHtml(val)}</option>`);
+  });
+
+  selectEl.innerHTML = options.join("");
+}
+
+function syncMasterDropdowns(selected = {}) {
+  populateSelect(
+    operatorInput,
+    masterOptions.operators,
+    "-- Pilih Operator --",
+    selected.operator ?? operatorInput.value
+  );
+  populateSelect(
+    bagianInput,
+    masterOptions.bagians,
+    "-- Pilih Bagian --",
+    selected.bagian ?? bagianInput.value
+  );
+  populateSelect(
+    lensaInput,
+    masterOptions.lensCodes,
+    "-- Pilih Tipe Lensa --",
+    selected.lensa ?? lensaInput.value
+  );
+}
+
+async function loadMasterOptions() {
+  const [empRes, bagRes, lensRes] = await Promise.all([
+    db.from(TBL_EMP).select(COL_EMP).order(COL_EMP, { ascending: true }),
+    db.from(TBL_BAGIAN).select(COL_BAGIAN).order(COL_BAGIAN, { ascending: true }),
+    db.from(TBL_LENSCODE).select(COL_LENSCODE).order(COL_LENSCODE, { ascending: true })
+  ]);
+
+  const errors = [];
+  if (empRes.error) errors.push(`employee_master: ${empRes.error.message}`);
+  if (bagRes.error) errors.push(`master_bagian: ${bagRes.error.message}`);
+  if (lensRes.error) errors.push(`wip_lenscode: ${lensRes.error.message}`);
+
+  masterOptions = {
+    operators: (empRes.data || []).map((r) => r[COL_EMP]),
+    bagians: (bagRes.data || []).map((r) => r[COL_BAGIAN]),
+    lensCodes: (lensRes.data || []).map((r) => r[COL_LENSCODE])
+  };
+
+  syncMasterDropdowns();
+
+  if (errors.length > 0) {
+    console.warn("Master load warning:", errors);
+    showToast(`Sebagian master gagal dimuat (${errors.join("; ")})`, "error");
+  }
 }
 
 // Fetch data dari temporary_plan
@@ -204,6 +287,7 @@ form.addEventListener("submit", async (e) => {
     showToast("Draft berhasil ditambahkan", "success");
     form.reset();
     setDefaultDate();
+    syncMasterDropdowns({ operator: "", bagian: "", lensa: "" });
     await loadTempPlans();
   }
 
@@ -217,10 +301,10 @@ function openEditModal(id) {
 
   editIdInput.value = row.id;
   editTglInput.value = row.tanggal_produksi;
-  editOperatorInput.value = row.nama_operator;
-  editBagianInput.value = row.bagian;
+  populateSelect(editOperatorInput, masterOptions.operators, "-- Pilih Operator --", row.nama_operator);
+  populateSelect(editBagianInput, masterOptions.bagians, "-- Pilih Bagian --", row.bagian);
   editMesinInput.value = row.nomor_mesin;
-  editLensaInput.value = row.tipe_lensa;
+  populateSelect(editLensaInput, masterOptions.lensCodes, "-- Pilih Tipe Lensa --", row.tipe_lensa);
   editQtyInput.value = row.plan_qty ?? 0;
 
   editModalTitle.textContent = `Edit Draft #${row.id} — ${row.bagian}`;
@@ -282,7 +366,9 @@ editForm.addEventListener("submit", async (e) => {
   btnSaveEdit.disabled = false;
 });
 
-btnRefresh.addEventListener("click", loadTempPlans);
+btnRefresh.addEventListener("click", async () => {
+  await Promise.all([loadMasterOptions(), loadTempPlans()]);
+});
 
 async function deleteTemp(id) {
   if (!confirm("Hapus draft planning ini?")) return;
@@ -415,4 +501,4 @@ btnSendAll.addEventListener("click", async () => {
 
 // Init
 setDefaultDate();
-loadTempPlans();
+Promise.all([loadMasterOptions(), loadTempPlans()]);
