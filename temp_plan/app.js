@@ -6,10 +6,8 @@ const TBL_REAL = SUPABASE_CONFIG.TABLES.REAL;
 
 let tempRows = [];
 
-// DOM Elements
+// DOM Elements - Create Form
 const form = document.getElementById("planForm");
-const formTitle = document.getElementById("formTitle");
-const editIdInput = document.getElementById("editId");
 const tglInput = document.getElementById("tanggal_produksi");
 const operatorInput = document.getElementById("nama_operator");
 const bagianInput = document.getElementById("bagian");
@@ -17,7 +15,6 @@ const mesinInput = document.getElementById("nomor_mesin");
 const lensaInput = document.getElementById("tipe_lensa");
 const qtyInput = document.getElementById("plan_qty");
 const btnSubmit = document.getElementById("btnSubmit");
-const btnCancelEdit = document.getElementById("btnCancelEdit");
 const btnSendAll = document.getElementById("btnSendAll");
 const btnRefresh = document.getElementById("btnRefresh");
 const sectionsContainer = document.getElementById("sectionsContainer");
@@ -26,7 +23,21 @@ const totalRowsEl = document.getElementById("totalRows");
 const totalQtyEl = document.getElementById("totalQty");
 const toastEl = document.getElementById("toast");
 
-// Set default tanggal produksi hari ini
+// DOM Elements - Edit Modal
+const editModal = document.getElementById("editModal");
+const editForm = document.getElementById("editForm");
+const editModalTitle = document.getElementById("editModalTitle");
+const editIdInput = document.getElementById("editId");
+const editTglInput = document.getElementById("edit_tanggal_produksi");
+const editOperatorInput = document.getElementById("edit_nama_operator");
+const editBagianInput = document.getElementById("edit_bagian");
+const editMesinInput = document.getElementById("edit_nomor_mesin");
+const editLensaInput = document.getElementById("edit_tipe_lensa");
+const editQtyInput = document.getElementById("edit_plan_qty");
+const btnSaveEdit = document.getElementById("btnSaveEdit");
+const btnCancelModal = document.getElementById("btnCancelModal");
+const btnCloseModal = document.getElementById("btnCloseModal");
+
 function setDefaultDate() {
   const today = new Date().toISOString().split("T")[0];
   if (!tglInput.value) tglInput.value = today;
@@ -101,7 +112,6 @@ function renderSections() {
     return;
   }
 
-  // Grouping berdasarkan kolom bagian
   const grouped = {};
   tempRows.forEach((row) => {
     const key = (row.bagian || "Tanpa Bagian").trim();
@@ -125,7 +135,7 @@ function renderSections() {
         <td class="qty-cell">${Number(row.plan_qty || 0).toLocaleString("id-ID")}</td>
         <td>
           <div class="actions-group">
-            <button class="btn btn-sm btn-edit" onclick="startEdit(${row.id})">Edit</button>
+            <button class="btn btn-sm btn-edit" onclick="openEditModal(${row.id})">Edit</button>
             <button class="btn btn-sm btn-delete" onclick="deleteTemp(${row.id})">Hapus</button>
             <button class="btn btn-sm btn-send-row" onclick="sendSingle(${row.id})">Send →</button>
           </div>
@@ -172,7 +182,7 @@ function renderSections() {
   }).join("");
 }
 
-// Create / Update temporary_plan
+// Create temporary_plan
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
 
@@ -186,81 +196,103 @@ form.addEventListener("submit", async (e) => {
   };
 
   btnSubmit.disabled = true;
-  const editId = editIdInput.value;
 
-  if (editId) {
-    const { error } = await db
-      .from(TBL_TEMP)
-      .update(payload)
-      .eq("id", editId);
-
-    if (error) {
-      showToast(`Gagal update: ${error.message}`, "error");
-    } else {
-      showToast("Draft berhasil diperbarui", "success");
-      resetForm();
-      await loadTempPlans();
-    }
+  const { error } = await db.from(TBL_TEMP).insert([payload]);
+  if (error) {
+    showToast(`Gagal simpan: ${error.message}`, "error");
   } else {
-    const { error } = await db
-      .from(TBL_TEMP)
-      .insert([payload]);
-
-    if (error) {
-      showToast(`Gagal simpan: ${error.message}`, "error");
-    } else {
-      showToast("Draft berhasil ditambahkan", "success");
-      resetForm();
-      await loadTempPlans();
-    }
+    showToast("Draft berhasil ditambahkan", "success");
+    form.reset();
+    setDefaultDate();
+    await loadTempPlans();
   }
 
   btnSubmit.disabled = false;
 });
 
-function startEdit(id) {
+// Open / Close Edit Modal
+function openEditModal(id) {
   const row = tempRows.find((r) => r.id === id);
   if (!row) return;
 
   editIdInput.value = row.id;
-  tglInput.value = row.tanggal_produksi;
-  operatorInput.value = row.nama_operator;
-  bagianInput.value = row.bagian;
-  mesinInput.value = row.nomor_mesin;
-  lensaInput.value = row.tipe_lensa;
-  qtyInput.value = row.plan_qty ?? 0;
+  editTglInput.value = row.tanggal_produksi;
+  editOperatorInput.value = row.nama_operator;
+  editBagianInput.value = row.bagian;
+  editMesinInput.value = row.nomor_mesin;
+  editLensaInput.value = row.tipe_lensa;
+  editQtyInput.value = row.plan_qty ?? 0;
 
-  formTitle.textContent = `Edit Draft #${row.id} (${row.bagian})`;
-  btnSubmit.textContent = "Simpan Perubahan";
-  btnCancelEdit.style.display = "inline-flex";
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  editModalTitle.textContent = `Edit Draft #${row.id} — ${row.bagian}`;
+  editModal.classList.add("open");
+  editModal.setAttribute("aria-hidden", "false");
+  editOperatorInput.focus();
 }
 
-function resetForm() {
+function closeEditModal() {
+  editModal.classList.remove("open");
+  editModal.setAttribute("aria-hidden", "true");
+  editForm.reset();
   editIdInput.value = "";
-  form.reset();
-  setDefaultDate();
-  formTitle.textContent = "Input Draft Planning Baru";
-  btnSubmit.textContent = "+ Tambah ke Temporary Plan";
-  btnCancelEdit.style.display = "none";
 }
 
-btnCancelEdit.addEventListener("click", resetForm);
+btnCloseModal.addEventListener("click", closeEditModal);
+btnCancelModal.addEventListener("click", closeEditModal);
+
+editModal.addEventListener("click", (e) => {
+  if (e.target === editModal) closeEditModal();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && editModal.classList.contains("open")) {
+    closeEditModal();
+  }
+});
+
+// Update temporary_plan dari Modal
+editForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const id = editIdInput.value;
+  if (!id) return;
+
+  const payload = {
+    tanggal_produksi: editTglInput.value,
+    nama_operator: editOperatorInput.value.trim(),
+    bagian: editBagianInput.value.trim(),
+    nomor_mesin: editMesinInput.value.trim(),
+    tipe_lensa: editLensaInput.value.trim(),
+    plan_qty: parseInt(editQtyInput.value, 10) || 0
+  };
+
+  btnSaveEdit.disabled = true;
+
+  const { error } = await db
+    .from(TBL_TEMP)
+    .update(payload)
+    .eq("id", id);
+
+  if (error) {
+    showToast(`Gagal update: ${error.message}`, "error");
+  } else {
+    showToast("Draft berhasil diperbarui", "success");
+    closeEditModal();
+    await loadTempPlans();
+  }
+
+  btnSaveEdit.disabled = false;
+});
+
 btnRefresh.addEventListener("click", loadTempPlans);
 
 async function deleteTemp(id) {
   if (!confirm("Hapus draft planning ini?")) return;
 
-  const { error } = await db
-    .from(TBL_TEMP)
-    .delete()
-    .eq("id", id);
-
+  const { error } = await db.from(TBL_TEMP).delete().eq("id", id);
   if (error) {
     showToast(`Gagal menghapus: ${error.message}`, "error");
   } else {
     showToast("Draft berhasil dihapus", "success");
-    if (String(editIdInput.value) === String(id)) resetForm();
+    if (String(editIdInput.value) === String(id)) closeEditModal();
     await loadTempPlans();
   }
 }
@@ -295,7 +327,6 @@ function formatWO(dateStr, seqNum) {
   return `WO-${compactDate}-${padded}`;
 }
 
-// Helper kirim array baris ke plan_data & hapus dari temporary_plan
 async function commitRowsToReal(rows, successLabel) {
   const seqCache = {};
   const nowIso = new Date().toISOString();
@@ -333,7 +364,6 @@ async function commitRowsToReal(rows, successLabel) {
   await loadTempPlans();
 }
 
-// Send 1 baris ke plan_data
 async function sendSingle(id) {
   const row = tempRows.find((r) => r.id === id);
   if (!row) return;
@@ -350,7 +380,6 @@ async function sendSingle(id) {
   }
 }
 
-// Send per Bagian (Section)
 async function sendByBagian(bagianTarget) {
   const rowsBagian = tempRows.filter((r) => (r.bagian || "Tanpa Bagian").trim() === bagianTarget);
   if (rowsBagian.length === 0) return;
@@ -367,7 +396,6 @@ async function sendByBagian(bagianTarget) {
   }
 }
 
-// Send ALL semua section
 btnSendAll.addEventListener("click", async () => {
   if (tempRows.length === 0) return;
 

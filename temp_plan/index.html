@@ -16,7 +16,7 @@
       </div>
       <div class="brand-title">
         <h1>NMS Temporary Plan</h1>
-        <p>Staging Input, Edit &amp; Commit per Section ke plan_data</p>
+        <p>Staging Input, Edit Modal &amp; Commit per Section ke plan_data</p>
       </div>
     </div>
     <span class="header-badge">Admin Workspace</span>
@@ -24,18 +24,16 @@
 
   <main class="container">
 
-    <!-- Form Input / Edit -->
+    <!-- Form Input Draft Baru -->
     <section class="card">
       <div class="card-header">
         <div>
-          <h2 id="formTitle">Input Draft Planning Baru</h2>
+          <h2>Input Draft Planning Baru</h2>
           <p class="subtitle">Data tersimpan sementara di tabel <code>temporary_plan</code> dan otomatis dikelompokkan per <strong>Section (Bagian)</strong>.</p>
         </div>
       </div>
 
       <form id="planForm" class="plan-form">
-        <input type="hidden" id="editId" />
-
         <div class="form-group">
           <label for="tanggal_produksi">Tanggal Produksi</label>
           <input type="date" id="tanggal_produksi" required />
@@ -67,7 +65,6 @@
         </div>
 
         <div class="form-actions">
-          <button type="button" id="btnCancelEdit" class="btn btn-secondary" style="display: none;">Batal Edit</button>
           <button type="submit" id="btnSubmit" class="btn btn-primary">+ Tambah ke Temporary Plan</button>
         </div>
       </form>
@@ -98,6 +95,56 @@
     </section>
 
   </main>
+
+  <!-- Modal Edit Draft -->
+  <div id="editModal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="editModalTitle">Edit Draft</h3>
+        <button type="button" id="btnCloseModal" class="modal-close" aria-label="Tutup modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="editForm" class="modal-form">
+          <input type="hidden" id="editId" />
+
+          <div class="form-group">
+            <label for="edit_tanggal_produksi">Tanggal Produksi</label>
+            <input type="date" id="edit_tanggal_produksi" required />
+          </div>
+
+          <div class="form-group">
+            <label for="edit_nama_operator">Nama Operator</label>
+            <input type="text" id="edit_nama_operator" required />
+          </div>
+
+          <div class="form-group">
+            <label for="edit_bagian">Bagian (Section)</label>
+            <input type="text" id="edit_bagian" required />
+          </div>
+
+          <div class="form-group">
+            <label for="edit_nomor_mesin">Nomor Mesin</label>
+            <input type="text" id="edit_nomor_mesin" required />
+          </div>
+
+          <div class="form-group">
+            <label for="edit_tipe_lensa">Tipe Lensa</label>
+            <input type="text" id="edit_tipe_lensa" required />
+          </div>
+
+          <div class="form-group">
+            <label for="edit_plan_qty">Plan Qty</label>
+            <input type="number" id="edit_plan_qty" min="0" required />
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" id="btnCancelModal" class="btn btn-secondary">Batal</button>
+            <button type="submit" id="btnSaveEdit" class="btn btn-primary">Simpan Perubahan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast"></div>
 
